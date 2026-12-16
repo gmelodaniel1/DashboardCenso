@@ -4,6 +4,7 @@ import { FooterInstitucional } from './components/FooterInstitucional'
 import { HeaderInstitucional } from './components/HeaderInstitucional'
 import { KpiCardsRow } from './components/KpiCardsRow'
 import { MapaServicos } from './components/MapaServicos'
+import { PainelLateralMapa } from './components/PainelLateralMapa'
 import {
   AnalyticsSectionSkeleton,
   ContextualStripSkeleton,
@@ -143,40 +144,14 @@ export default function App() {
                 />
               </div>
 
-              <aside className="card-surface flex flex-col justify-between p-5 lg:col-span-5">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-napen-navy">
-                      Painel Lateral e Detalhe do Serviço
-                    </h3>
-                    <span className="font-mono-data rounded bg-surface-secondary px-2 py-0.5 text-[11px] text-ink-muted">
-                      Ticket 04
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed text-ink-secondary">
-                    {servicoSelecionado
-                      ? `Serviço selecionado no mapa: ${servicoSelecionado.nome_servico} (${servicoSelecionado.municipio}/${servicoSelecionado.uf}). Na próxima etapa, este painel exibirá o ranking regional completo, o diretório navegável e o card detalhado com links diretos.`
-                      : 'Clique em qualquer cluster ou pino no mapa ao lado para explorar os serviços autorizados. Na próxima etapa (Ticket 04), este painel reunirá a distribuição por Região/UF, o diretório pesquisável e o card completo do serviço.'}
-                  </p>
-                </div>
-
-                {dadosAgregados && (
-                  <div className="surface-contextual mt-6 space-y-1 p-3.5 text-xs text-ink-secondary">
-                    <p className="font-semibold text-napen-navy">Transparência LGPD no Mapa</p>
-                    <p>
-                      Dos{' '}
-                      <span className="font-mono-data font-medium text-napen-navy">
-                        {dadosAgregados.metadata.total_servicos_validos}
-                      </span>{' '}
-                      serviços contabilizados nos indicadores,{' '}
-                      <span className="font-mono-data font-medium text-napen-navy">
-                        {servicosMapa.length}
-                      </span>{' '}
-                      autorizaram divulgação pública de endereço e contatos no mapa.
-                    </p>
-                  </div>
-                )}
-              </aside>
+              <div className="lg:col-span-5">
+                <PainelLateralMapa
+                  registrosFiltrados={dadosAgregados?.registros_anonimizados ?? []}
+                  servicosMapa={servicosMapa}
+                  servicoSelecionado={servicoSelecionado}
+                  onSelecionarServico={setServicoSelecionado}
+                />
+              </div>
             </div>
           )}
         </section>
