@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, BarChart3, MapPin, RefreshCw } from 'lucide-react'
 import { BarraFiltros } from './components/BarraFiltros'
 import { FooterInstitucional } from './components/FooterInstitucional'
+import { GraficosClinicoEquipeHistorico } from './components/GraficosClinicoEquipeHistorico'
 import { GraficosTecnologiaAcesso } from './components/GraficosTecnologiaAcesso'
 import { HeaderInstitucional } from './components/HeaderInstitucional'
 import { KpiCardsRow } from './components/KpiCardsRow'
@@ -228,7 +229,7 @@ export default function App() {
           )}
         </section>
 
-        {/* Slot estruturado: Dobra Analítica II — Condições, Equipe e Série Histórica (Ticket 07) */}
+        {/* Dobra Analítica II: Condições Clínicas, Equipe Multiprofissional e Série Histórica */}
         <section aria-labelledby="titulo-analitico-2" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2
@@ -237,9 +238,20 @@ export default function App() {
             >
               Perfil Clínico, Equipe e Evolução Histórica
             </h2>
-            <span className="font-mono-data text-xs text-ink-muted">Próxima etapa · Ticket 07</span>
+            <span className="font-mono-data text-xs text-ink-muted">
+              100% dos serviços consentidos no recorte
+            </span>
           </div>
-          <AnalyticsSectionSkeleton />
+          {carregando ? (
+            <AnalyticsSectionSkeleton />
+          ) : (
+            <GraficosClinicoEquipeHistorico
+              registros={registrosFiltrados}
+              filtros={filtros}
+              onAlternarFiltro={alternarFiltro}
+              onLimparFiltros={limparFiltros}
+            />
+          )}
         </section>
       </main>
 

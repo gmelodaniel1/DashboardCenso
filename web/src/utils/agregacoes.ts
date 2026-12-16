@@ -267,3 +267,58 @@ export function contarFrequenciaCampo(
     }))
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'))
 }
+
+export interface ItemSerieHistorica {
+  ano: number
+  novosServicos: number
+  acumuladoServicos: number
+  novasAdesoesNapen: number
+  acumuladoNapen: number
+}
+
+export function construirSerieHistorica(registros: RegistroAnonimizado[]): ItemSerieHistorica[] {
+  const inicioPorAno = new Map<number, number>()
+  const adesaoPorAno = new Map<number, number>()
+  const anosEncontrados: number[] = []
+
+  for (const reg of registros) {
+    if (typeof reg.ano_inicio === 'number' && reg.ano_inicio >= 1990 && reg.ano_inicio <= 2030) {
+      inicioPorAno.set(reg.ano_inicio, (inicioPorAno.get(reg.ano_inicio) ?? 0) + 1)
+      anosEncontrados.push(reg.ano_inicio)
+    }
+    if (
+      reg.membro_napen === 'Sim' &&
+      typeof reg.ano_adesao_napen === 'number' &&
+      reg.ano_adesao_napen >= 2015 &&
+      reg.ano_adesao_napen <= 2030
+    ) {
+      adesaoPorAno.set(reg.ano_adesao_napen, (adesaoPorAno.get(reg.ano_adesao_napen) ?? 0) + 1)
+      anosEncontrados.push(reg.ano_adesao_napen)
+    }
+  }
+
+  if (anosEncontrados.length === 0) return []
+
+  const minAno = Math.min(...anosEncontrados)
+  const maxAno = Math.max(...anosEncontrados)
+
+  const serie: ItemSerieHistorica[] = []
+  let acumServicos = 0
+  let acumNapen = 0
+
+  for (let ano = minAno; ano <= maxAno; ano += 1) {
+    const novosServicos = inicioPorAno.get(ano) ?? 0
+    const novasAdesoesNapen = adesaoPorAno.get(ano) ?? 0
+    acumServicos += novosServicos
+    acumNapen += novasAdesoesNapen
+    serie.push({
+      ano,
+      novosServicos,
+      acumuladoServicos: acumServicos,
+      novasAdesoesNapen,
+      acumuladoNapen: acumNapen,
+    })
+  }
+
+  return serie
+}
