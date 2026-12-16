@@ -15,19 +15,29 @@ export function useEmbedMode(): boolean {
 
 /**
  * Quando em modo `?embed=true` dentro de um iframe (como no Wix da Rede NAPeN),
- * observa alterações de altura do documento e notifica a janela pai via `postMessage`
- * para evitar barra de rolagem dupla.
+ * remove `min-height: 100dvh` para permitir encolhimento real e notifica a janela pai
+ * via `postMessage` usando a altura efetiva de `#root`.
  */
 export function useEmbedAutoHeight(embedMode: boolean): void {
   useEffect(() => {
     if (!embedMode || typeof window === 'undefined') return
-    if (window.self === window.top) return
 
+    document.documentElement.classList.add('embed-mode')
+    document.body.classList.add('embed-mode')
+
+    if (window.self === window.top) {
+      return () => {
+        document.documentElement.classList.remove('embed-mode')
+        document.body.classList.remove('embed-mode')
+      }
+    }
+
+    const alvo = document.getElementById('root') ?? document.body
     let rafId = 0
     let ultimaAltura = 0
 
     const enviarAltura = () => {
-      const altura = Math.ceil(document.documentElement.scrollHeight)
+      const altura = Math.ceil(alvo.getBoundingClientRect().height)
       if (altura === ultimaAltura || altura <= 0) return
       ultimaAltura = altura
       window.parent.postMessage(
@@ -46,13 +56,15 @@ export function useEmbedAutoHeight(embedMode: boolean): void {
 
     enviarAltura()
     const observer = new ResizeObserver(agendar)
-    observer.observe(document.body)
+    observer.observe(alvo)
     window.addEventListener('resize', agendar)
 
     return () => {
       window.cancelAnimationFrame(rafId)
       observer.disconnect()
       window.removeEventListener('resize', agendar)
+      document.documentElement.classList.remove('embed-mode')
+      document.body.classList.remove('embed-mode')
     }
   }, [embedMode])
 }

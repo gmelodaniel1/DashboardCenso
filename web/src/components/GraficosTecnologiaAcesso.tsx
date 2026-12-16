@@ -1,23 +1,10 @@
 import { useMemo } from 'react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { Building, Cpu, X } from 'lucide-react'
+import { CORES_GESTAO, PALETA_NAPEN } from '../constants/paleta'
 import { useIsMobile } from '../hooks/useIsMobile'
 import type { FiltrosGlobais, RegistroAnonimizado } from '../types/censo'
-import {
-  contarFrequenciaArray,
-  contarFrequenciaCampo,
-  type ItemFrequencia,
-} from '../utils/agregacoes'
-import { EstadoVazioAnalitico } from './EstadoVazioAnalitico'
+import { contarFrequenciaArray, contarFrequenciaCampo } from '../utils/agregacoes'
+import { abreviarRotulo, GraficoBarrasHorizontal } from './GraficoBarrasHorizontal'
 
 interface GraficosTecnologiaAcessoProps {
   registros: RegistroAnonimizado[]
@@ -26,44 +13,13 @@ interface GraficosTecnologiaAcessoProps {
   onLimparFiltros: () => void
 }
 
-interface TooltipPayloadItem {
-  payload: ItemFrequencia
-}
-
-interface CustomTooltipProps {
-  active?: boolean
-  payload?: TooltipPayloadItem[]
-  rotuloBase?: string
-}
-
-function TooltipAnalitico({ active, payload, rotuloBase = 'dos serviços no recorte' }: CustomTooltipProps) {
-  if (!active || !payload || payload.length === 0) return null
-  const item = payload[0].payload
-  return (
-    <div className="rounded-lg border border-border-subtle bg-surface-card px-3 py-2 shadow-[0_2px_8px_rgba(40,49,93,0.08)]">
-      <p className="text-xs font-semibold text-napen-navy">{item.nome}</p>
-      <p className="font-mono-data mt-1 text-xs text-ink-secondary">
-        <strong className="font-semibold text-napen-teal">{item.total}</strong>{' '}
-        {item.total === 1 ? 'serviço' : 'serviços'} ({item.percentual}% {rotuloBase})
-      </p>
-    </div>
-  )
-}
-
-function abreviarRotulo(texto: string, max = 28): string {
-  if (texto.length <= max) return texto
-  return `${texto.slice(0, max - 1)}…`
-}
-
-const CORES_GESTAO = ['#28315D', '#129499', '#882061', '#687089']
-
 export function GraficosTecnologiaAcesso({
   registros,
   filtros,
   onAlternarFiltro,
   onLimparFiltros,
 }: GraficosTecnologiaAcessoProps) {
-  const isMobile = useIsMobile(640)
+  const isMobile = useIsMobile()
 
   const dadosTecnicas = useMemo(
     () => contarFrequenciaArray(registros, (r) => r.tecnicas),
@@ -110,68 +66,22 @@ export function GraficosTecnologiaAcesso({
           )}
         </div>
 
-        {dadosTecnicas.length === 0 ? (
-          <EstadoVazioAnalitico onLimparFiltros={onLimparFiltros} />
-        ) : (
-          <div className="h-[300px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={dadosTecnicas}
-                layout="vertical"
-                margin={{ top: 4, right: 24, left: 4, bottom: 4 }}
-              >
-                <CartesianGrid stroke="#F0F0F0" horizontal={false} />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tick={{ fill: '#687089', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                  axisLine={{ stroke: '#E4E6EB' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="nome"
-                  width={isMobile ? 124 : 180}
-                  tickFormatter={(val: string) => abreviarRotulo(val, isMobile ? 17 : 26)}
-                  tick={{ fill: '#28315D', fontSize: isMobile ? 11 : 12, fontWeight: 500 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: '#F5F1E8', opacity: 0.7 }}
-                  content={<TooltipAnalitico />}
-                />
-                <Bar
-                  dataKey="total"
-                  radius={[0, 4, 4, 0]}
-                  maxBarSize={24}
-                  onClick={(entry) => {
-                    if (entry && typeof entry.nome === 'string') {
-                      onAlternarFiltro('tecnica', entry.nome)
-                    }
-                  }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  {dadosTecnicas.map((item) => {
-                    const selecionada = filtros.tecnica === item.nome
-                    const temFiltroOutro = Boolean(filtros.tecnica && !selecionada)
-                    const cor = selecionada
-                      ? '#882061'
-                      : temFiltroOutro
-                        ? '#D3D7E0'
-                        : '#129499'
-                    return <Cell key={item.nome} fill={cor} />
-                  })}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+        <GraficoBarrasHorizontal
+          dados={dadosTecnicas}
+          valorAtivo={filtros.tecnica}
+          corBase={PALETA_NAPEN.teal}
+          alturaPx={300}
+          larguraEixoY={isMobile ? 124 : 180}
+          maxCaracteresRotulo={isMobile ? 17 : 26}
+          tamanhoBarra={24}
+          tamanhoFonteEixoY={isMobile ? 11 : 12}
+          onSelecionarItem={(nome) => onAlternarFiltro('tecnica', nome)}
+          onLimparFiltros={onLimparFiltros}
+        />
       </article>
 
       {/* Coluna Direita (5fr): Formas de Acesso + Gestão do Serviço */}
       <article className="card-surface flex flex-col justify-between gap-5 p-5 lg:col-span-5">
-        {/* Bloco 1: Formas de Acesso (SUS, Pesquisa, Particular, Convênio) */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-0.5">
@@ -197,70 +107,21 @@ export function GraficosTecnologiaAcesso({
             )}
           </div>
 
-          {dadosAcesso.length === 0 ? (
-            <EstadoVazioAnalitico onLimparFiltros={onLimparFiltros} />
-          ) : (
-            <div className="h-[195px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={dadosAcesso}
-                  layout="vertical"
-                  margin={{ top: 4, right: 20, left: 4, bottom: 4 }}
-                >
-                  <CartesianGrid stroke="#F0F0F0" horizontal={false} />
-                  <XAxis
-                    type="number"
-                    allowDecimals={false}
-                    tick={{
-                      fill: '#687089',
-                      fontSize: 11,
-                      fontFamily: 'JetBrains Mono, monospace',
-                    }}
-                    axisLine={{ stroke: '#E4E6EB' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="nome"
-                    width={isMobile ? 116 : 145}
-                    tickFormatter={(val: string) => abreviarRotulo(val, isMobile ? 16 : 22)}
-                    tick={{ fill: '#28315D', fontSize: 11, fontWeight: 500 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: '#F5F1E8', opacity: 0.7 }}
-                    content={<TooltipAnalitico />}
-                  />
-                  <Bar
-                    dataKey="total"
-                    radius={[0, 4, 4, 0]}
-                    maxBarSize={20}
-                    onClick={(entry) => {
-                      if (entry && typeof entry.nome === 'string') {
-                        onAlternarFiltro('formaAcesso', entry.nome)
-                      }
-                    }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    {dadosAcesso.map((item) => {
-                      const selecionada = filtros.formaAcesso === item.nome
-                      const temOutro = Boolean(filtros.formaAcesso && !selecionada)
-                      const cor = selecionada
-                        ? '#882061'
-                        : temOutro
-                          ? '#D3D7E0'
-                          : '#28315D'
-                      return <Cell key={item.nome} fill={cor} />
-                    })}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+          <GraficoBarrasHorizontal
+            dados={dadosAcesso}
+            valorAtivo={filtros.formaAcesso}
+            corBase={PALETA_NAPEN.navy}
+            alturaPx={195}
+            larguraEixoY={isMobile ? 116 : 145}
+            maxCaracteresRotulo={isMobile ? 16 : 22}
+            tamanhoBarra={20}
+            tamanhoFonteEixoY={11}
+            onSelecionarItem={(nome) => onAlternarFiltro('formaAcesso', nome)}
+            onLimparFiltros={onLimparFiltros}
+          />
         </div>
 
-        {/* Bloco 2: Distribuição proporcional por Tipo de Gestão (barra segmentada plana clicável) */}
+        {/* Distribuição proporcional por Tipo de Gestão (sem animação de layout em width) */}
         {dadosGestao.length > 0 && (
           <div className="space-y-2.5 border-t border-border-subtle pt-4">
             <div className="flex items-center justify-between text-xs">
@@ -270,7 +131,6 @@ export function GraficosTecnologiaAcesso({
               </span>
             </div>
 
-            {/* Barra segmentada 100% plana */}
             <div
               className="flex h-3 w-full overflow-hidden rounded-full bg-surface-secondary"
               aria-hidden="true"
@@ -283,9 +143,10 @@ export function GraficosTecnologiaAcesso({
                     key={item.nome}
                     style={{
                       width: `${Math.max(item.percentual, 3)}%`,
-                      backgroundColor: inativo ? '#D3D7E0' : cor,
+                      backgroundColor: cor,
+                      opacity: inativo ? 0.28 : 1,
                     }}
-                    className="h-full transition-all duration-300"
+                    className="h-full transition-opacity duration-200 ease-out"
                     title={`${item.nome}: ${item.total} (${item.percentual}%)`}
                   />
                 )

@@ -19,7 +19,7 @@ export function ContextualStripSkeleton() {
 export function KpiRowSkeleton() {
   return (
     <div
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
+      className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5"
       aria-label="Carregando indicadores principais"
     >
       {Array.from({ length: 5 }).map((_, idx) => (

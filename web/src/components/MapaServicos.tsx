@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import { MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import Supercluster, { type ClusterProperties, type PointFeature } from 'supercluster'
 import { MapPin, RotateCcw } from 'lucide-react'
+import { PALETA_NAPEN } from '../constants/paleta'
 import type { ServicoMapa } from '../types/censo'
 
 const CENTRO_BRASIL: [number, number] = [-14.235, -51.9253]
@@ -30,10 +31,10 @@ function criarIconeCluster(contagem: number): L.DivIcon {
       width:${tamanho}px;
       height:${tamanho}px;
       border-radius:9999px;
-      background-color:#28315D;
-      color:#FAFAFA;
-      border:2.5px solid #FAFAFA;
-      box-shadow:0 2px 6px rgba(40,49,93,0.22);
+      background-color:${PALETA_NAPEN.navy};
+      color:${PALETA_NAPEN.surfacePrimary};
+      border:2.5px solid ${PALETA_NAPEN.surfacePrimary};
+      box-shadow:0 2px 8px rgba(40,49,93,0.08);
       display:flex;
       align-items:center;
       justify-content:center;
@@ -48,11 +49,11 @@ function criarIconeCluster(contagem: number): L.DivIcon {
 }
 
 function criarIconePino(membroNapen: boolean, selecionado: boolean): L.DivIcon {
-  const cor = membroNapen ? '#882061' : '#129499'
+  const cor = membroNapen ? PALETA_NAPEN.plum : PALETA_NAPEN.teal
   const tamanho = selecionado ? 22 : 16
-  const anelExterno = selecionado
-    ? `box-shadow:0 0 0 4px ${membroNapen ? 'rgba(136,32,97,0.22)' : 'rgba(18,148,153,0.24)'}, 0 2px 6px rgba(40,49,93,0.22);`
-    : 'box-shadow:0 2px 5px rgba(40,49,93,0.22);'
+  const destaqueSelecionado = selecionado
+    ? `outline:2px solid ${cor};outline-offset:2px;`
+    : ''
 
   return L.divIcon({
     className: 'napen-pin-icon',
@@ -61,8 +62,9 @@ function criarIconePino(membroNapen: boolean, selecionado: boolean): L.DivIcon {
       height:${tamanho}px;
       border-radius:9999px;
       background-color:${cor};
-      border:2.5px solid #FAFAFA;
-      ${anelExterno}
+      border:2.5px solid ${PALETA_NAPEN.surfacePrimary};
+      box-shadow:0 2px 8px rgba(40,49,93,0.08);
+      ${destaqueSelecionado}
       display:flex;
       align-items:center;
       justify-content:center;
@@ -72,7 +74,7 @@ function criarIconePino(membroNapen: boolean, selecionado: boolean): L.DivIcon {
       width:${selecionado ? 6 : 4}px;
       height:${selecionado ? 6 : 4}px;
       border-radius:9999px;
-      background-color:#FAFAFA;
+      background-color:${PALETA_NAPEN.surfacePrimary};
     "></span></div>`,
     iconSize: [tamanho, tamanho],
     iconAnchor: [tamanho / 2, tamanho / 2],
@@ -122,12 +124,12 @@ function CamadaClusters({
     }
   }, [map, resetSignal])
 
-  // Centraliza suavemente quando um serviço específico é selecionado externamente
+  // Centraliza e abre clusters da mesma cidade (maxZoom: 14) ao selecionar no diretório
   useEffect(() => {
     if (!servicoSelecionadoId) return
     const alvo = servicos.find((s) => s.id_mapa === servicoSelecionadoId)
     if (!alvo) return
-    const proximoZoom = Math.max(map.getZoom(), 9)
+    const proximoZoom = Math.max(map.getZoom(), 14)
     map.flyTo([alvo.lat, alvo.lng], proximoZoom, { duration: 0.45 })
   }, [map, servicoSelecionadoId, servicos])
 

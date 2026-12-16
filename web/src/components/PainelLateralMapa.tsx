@@ -182,10 +182,10 @@ export function PainelLateralMapa({
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
+                            className={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-out ${
                               ativo ? 'bg-napen-plum' : 'bg-napen-teal'
                             }`}
-                            style={{ width: `${largura}%` }}
+                            style={{ transform: `scaleX(${largura / 100})` }}
                           />
                         </div>
                       </button>

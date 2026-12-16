@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export function useIsMobile(breakpointPx = 640): boolean {
+export function useIsMobile(breakpointPx = 768): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     return window.innerWidth < breakpointPx

@@ -1,9 +1,10 @@
+export type SimNao = 'Sim' | 'Não' | 'Não informado'
+export type FiltroSimNao = '' | 'Sim' | 'Não'
+
 export interface MetadataCenso {
   atualizado_em: string
   atualizado_em_legivel: string
-  fonte: string
   usando_mock: boolean
-  total_linhas_brutas: number
   total_servicos_validos: number
   total_servicos_mapa: number
   ufs_alcancadas: number
@@ -16,10 +17,10 @@ export interface RegistroAnonimizado {
   uf: string
   municipio: string
   organizacao: string
-  respondeu_anterior: string
-  membro_napen: string
+  respondeu_anterior: SimNao
+  membro_napen: SimNao
   ano_adesao_napen: number | null
-  ligado_ies: string
+  ligado_ies: SimNao
   atividades: string[]
   gestao: string
   situacao: string
@@ -44,8 +45,8 @@ export interface ServicoMapa {
   nome_servico: string
   sigla: string | null
   organizacao: string
-  membro_napen: string
-  ligado_ies: string
+  membro_napen: SimNao
+  ligado_ies: SimNao
   nome_ies: string | null
   regiao: string
   uf: string
@@ -91,10 +92,11 @@ export interface FiltrosGlobais {
   tecnica: string
   condicao: string
   gestao: string
-  membroNapen: string
+  situacao: string
+  membroNapen: FiltroSimNao
   formaAcesso: string
   faixaEtaria: string
   atividade: string
-  ligadoIes: string
+  ligadoIes: FiltroSimNao
   profissao: string
 }

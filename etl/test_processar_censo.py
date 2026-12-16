@@ -26,17 +26,18 @@ from schema_censo import (
 )
 
 
-def test_paridade_65_colunas_com_csv_real_e_mock() -> None:
-    raw_csvs = list((ROOT_DIR / "data" / "raw").glob("*.csv"))
-    assert raw_csvs, "CSV de cabeçalho original deve existir em data/raw/"
-
-    df_real = pd.read_csv(raw_csvs[0], dtype=str)
-    assert list(df_real.columns) == COLUNAS_ORIGINAIS
-    assert len(df_real.columns) == 65
+def test_paridade_65_colunas_com_mock_e_csv_raw_se_presente() -> None:
+    assert len(COLUNAS_ORIGINAIS) == 65
 
     df_mock = pd.read_csv(ROOT_DIR / "data" / "mock_respostas.csv", dtype=str)
     assert list(df_mock.columns) == COLUNAS_ORIGINAIS
     assert len(df_mock) == 24
+
+    # data/raw/ é ignorado pelo .gitignore; valida paridade quando o CSV oficial estiver presente localmente
+    raw_csvs = list((ROOT_DIR / "data" / "raw").glob("*.csv"))
+    for raw_csv in raw_csvs:
+        df_real = pd.read_csv(raw_csv, dtype=str, nrows=0)
+        assert list(df_real.columns) == COLUNAS_ORIGINAIS
 
 
 def test_filtro_consentimento_e_deduplicacao_mais_recente(tmp_path: Path) -> None:
@@ -49,7 +50,10 @@ def test_filtro_consentimento_e_deduplicacao_mais_recente(tmp_path: Path) -> Non
     meta = payload["metadata"]
     registros = payload["registros_anonimizados"]
 
-    assert meta["total_linhas_brutas"] == 24
+    # Metadados públicos não devem expor nome de arquivo bruto nem volume de linhas descartadas
+    assert "fonte" not in meta
+    assert "total_linhas_brutas" not in meta
+
     assert meta["total_servicos_validos"] == 18
     assert meta["total_servicos_mapa"] == 13
     assert len(registros) == 18
@@ -99,7 +103,6 @@ def test_blindagem_lgpd_total_em_dados_agregados_e_servicos_mapa(tmp_path: Path)
         cache_path=tmp_path / "geocode_cache.json",
     )
 
-    # --- 1. dados_agregados.json ---
     conteudo_agg = (tmp_path / "dados_agregados.json").read_text(encoding="utf-8")
     dados_agg = json.loads(conteudo_agg)
     validar_payload_lgpd(dados_agg, tipo="agregados")
@@ -125,7 +128,6 @@ def test_blindagem_lgpd_total_em_dados_agregados_e_servicos_mapa(tmp_path: Path)
     assert "LNRM-USP" not in conteudo_agg
     assert "Ambulatório Privado de Neuromodulação Vitória" not in conteudo_agg
 
-    # --- 2. servicos_mapa.json ---
     conteudo_mapa = (tmp_path / "servicos_mapa.json").read_text(encoding="utf-8")
     dados_mapa = json.loads(conteudo_mapa)
     validar_payload_lgpd(dados_mapa, tipo="mapa")
@@ -134,15 +136,12 @@ def test_blindagem_lgpd_total_em_dados_agregados_e_servicos_mapa(tmp_path: Path)
     for srv in dados_mapa:
         assert set(srv.keys()).issubset(ALLOWLIST_MAPA)
         assert set(srv.keys()).isdisjoint(CAMPOS_PROIBIDOS_PUBLICOS)
-        # Coordenadas válidas dentro do território brasileiro
         assert -34.0 <= srv["lat"] <= 6.0
         assert -74.0 <= srv["lng"] <= -34.0
 
-    # Nenhum dado privado ou campo "Outra" no mapa
     for marcador in marcadores_privados:
         assert marcador not in conteudo_mapa, f"Vazamento LGPD no mapa: {marcador}"
 
-    # Nenhum dos 5 serviços com autoriza_mapa == "Não" pode aparecer no mapa
     ocultos_esperados = [
         "Ambulatório Privado de Neuromodulação Vitória",
         "Grupo de Estudos em Neuromodulação de Ribeirão Preto",
@@ -153,16 +152,17 @@ def test_blindagem_lgpd_total_em_dados_agregados_e_servicos_mapa(tmp_path: Path)
     for nome_oculto in ocultos_esperados:
         assert nome_oculto not in conteudo_mapa, f"Serviço não autorizado vazou no mapa: {nome_oculto}"
 
-    # Verifica sanitização de links públicos
     campinas = next(s for s in dados_mapa if s["municipio"] == "Campinas")
     assert campinas["site"] == "https://cieccampinas.com.br"
     assert campinas["instagram"] == "@cieccampinas"
 
 
-def test_cache_geocodificacao_e_anti_sobreposicao(tmp_path: Path) -> None:
+def test_cache_offline_nao_envenena_execucao_online(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     cache_file = tmp_path / "geocode_cache.json"
 
-    # 1a execução popula cache em disco
+    # 1. Execução offline grava apenas chaves municipais (nunca cep:* com centroide_offline)
     executar_pipeline(
         caminho_entrada=ROOT_DIR / "data" / "mock_respostas.csv",
         diretorio_saida=tmp_path,
@@ -172,22 +172,29 @@ def test_cache_geocodificacao_e_anti_sobreposicao(tmp_path: Path) -> None:
     assert cache_file.exists()
     cache_dados = json.loads(cache_file.read_text(encoding="utf-8"))
     assert len(cache_dados) == 13
+    assert all(not k.startswith("cep:") for k in cache_dados)
 
-    # 2a execução deve reaproveitar 100% do cache sem novas consultas
-    geo = GeocodificadorCenso(cache_path=cache_file, offline=True)
-    geo.resolver("05403000", "SP", "São Paulo")
-    assert geo.cache_hits == 1
-    assert geo.consultas_externas == 0
+    # 2. Segunda execução offline reaproveita cache municipal sem consultas externas
+    geo_off = GeocodificadorCenso(cache_path=cache_file, offline=True)
+    geo_off.resolver("05403000", "SP", "São Paulo")
+    assert geo_off.cache_hits == 1
+    assert geo_off.consultas_externas == 0
 
-    # Anti-sobreposição separa coordenadas idênticas de forma determinística
+    # 3. Execução online subsequente ignora centroide_offline e consulta BrasilAPI para o CEP
+    geo_on = GeocodificadorCenso(cache_path=cache_file, offline=False)
+    monkeypatch.setattr(geo_on, "_consultar_brasilapi_cep", lambda cep: (-23.5561, -46.6697))
+    lat, lng = geo_on.resolver("05403000", "SP", "São Paulo")
+    assert (lat, lng) == (-23.5561, -46.6697)
+    assert geo_on.cache["cep:05403000"]["origem"] == "brasilapi"
+
+    # 4. Anti-sobreposição separa coordenadas idênticas de forma determinística
     duplicados = [
         {"id_mapa": "map_001", "lat": -23.5505, "lng": -46.6333},
         {"id_mapa": "map_002", "lat": -23.5505, "lng": -46.6333},
         {"id_mapa": "map_003", "lat": -23.5505, "lng": -46.6333},
     ]
     separados = desempilhar_coordenadas(duplicados)
-    pares = {(s["lat"], s["lng"]) for s in separados}
-    assert len(pares) == 3
+    assert len({(s["lat"], s["lng"]) for s in separados}) == 3
 
 
 def test_validador_lgpd_falha_quando_chave_proibida_e_injetada() -> None:

@@ -1,6 +1,15 @@
 import { useState } from 'react'
-import { Check, ChevronDown, ChevronUp, Link2, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react'
-import type { FiltrosGlobais } from '../types/censo'
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Link2,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
+import type { FiltrosGlobais, FiltroSimNao } from '../types/censo'
 import {
   contarFiltrosSecundarios,
   listarPilulasAtivas,
@@ -16,8 +25,46 @@ interface BarraFiltrosProps {
   linkCopiado: boolean
 }
 
-const CLASSE_SELECT =
-  'w-full rounded-lg border border-border-subtle bg-surface-primary px-3 py-2 text-xs text-napen-navy transition-colors hover:border-border-strong focus:border-napen-teal focus:outline-2 focus:outline-offset-2 focus:outline-napen-teal'
+interface SelectFiltroProps {
+  id: string
+  rotulo: string
+  valor: string
+  placeholder: string
+  opcoes: { valor: string; rotulo: string }[]
+  onChange: (valor: string) => void
+}
+
+function SelectFiltro({
+  id,
+  rotulo,
+  valor,
+  placeholder,
+  opcoes,
+  onChange,
+}: SelectFiltroProps) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-[11px] font-medium text-ink-secondary">
+        {rotulo}
+      </label>
+      <select
+        id={id}
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-lg border border-border-subtle bg-surface-primary px-3 py-2 text-xs text-napen-navy transition-colors hover:border-border-strong focus:border-napen-teal focus:outline-2 focus:outline-offset-2 focus:outline-napen-teal"
+      >
+        <option value="">{placeholder}</option>
+        {opcoes.map((opt) => (
+          <option key={opt.valor} value={opt.valor}>
+            {opt.rotulo}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+const paraOpcoes = (lista: string[]) => lista.map((item) => ({ valor: item, rotulo: item }))
 
 export function BarraFiltros({
   filtros,
@@ -114,235 +161,121 @@ export function BarraFiltros({
         </div>
       </div>
 
-      {/* Filtros Primários Globais */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div>
-          <label htmlFor="filtro-regiao" className="mb-1 block text-[11px] font-medium text-ink-secondary">
-            Região
-          </label>
-          <select
-            id="filtro-regiao"
-            value={filtros.regiao}
-            onChange={(e) => onAtualizar('regiao', e.target.value)}
-            className={CLASSE_SELECT}
-          >
-            <option value="">Todas as regiões</option>
-            {opcoes.regioes.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="filtro-uf" className="mb-1 block text-[11px] font-medium text-ink-secondary">
-            Estado (UF)
-          </label>
-          <select
-            id="filtro-uf"
-            value={filtros.uf}
-            onChange={(e) => onAtualizar('uf', e.target.value)}
-            className={CLASSE_SELECT}
-          >
-            <option value="">Todos os estados</option>
-            {opcoes.ufs.map((uf) => (
-              <option key={uf} value={uf}>
-                {uf}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="filtro-tecnica" className="mb-1 block text-[11px] font-medium text-ink-secondary">
-            Técnica
-          </label>
-          <select
-            id="filtro-tecnica"
-            value={filtros.tecnica}
-            onChange={(e) => onAtualizar('tecnica', e.target.value)}
-            className={CLASSE_SELECT}
-          >
-            <option value="">Todas as técnicas</option>
-            {opcoes.tecnicas.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="filtro-condicao" className="mb-1 block text-[11px] font-medium text-ink-secondary">
-            Condição clínica
-          </label>
-          <select
-            id="filtro-condicao"
-            value={filtros.condicao}
-            onChange={(e) => onAtualizar('condicao', e.target.value)}
-            className={CLASSE_SELECT}
-          >
-            <option value="">Todas as condições</option>
-            {opcoes.condicoes.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="filtro-gestao" className="mb-1 block text-[11px] font-medium text-ink-secondary">
-            Gestão
-          </label>
-          <select
-            id="filtro-gestao"
-            value={filtros.gestao}
-            onChange={(e) => onAtualizar('gestao', e.target.value)}
-            className={CLASSE_SELECT}
-          >
-            <option value="">Todas as gestões</option>
-            {opcoes.gestoes.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="filtro-napen" className="mb-1 block text-[11px] font-medium text-ink-secondary">
-            Rede NAPeN
-          </label>
-          <select
-            id="filtro-napen"
-            value={filtros.membroNapen}
-            onChange={(e) => onAtualizar('membroNapen', e.target.value)}
-            className={CLASSE_SELECT}
-          >
-            <option value="">Todos os serviços</option>
-            <option value="Sim">Membros da Rede NAPeN</option>
-            <option value="Não">Não membros</option>
-          </select>
-        </div>
+      {/* Filtros Primários Globais (colapsam abaixo de 768px) */}
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
+        <SelectFiltro
+          id="filtro-regiao"
+          rotulo="Região"
+          valor={filtros.regiao}
+          placeholder="Todas as regiões"
+          opcoes={paraOpcoes(opcoes.regioes)}
+          onChange={(v) => onAtualizar('regiao', v)}
+        />
+        <SelectFiltro
+          id="filtro-uf"
+          rotulo="Estado (UF)"
+          valor={filtros.uf}
+          placeholder="Todos os estados"
+          opcoes={paraOpcoes(opcoes.ufs)}
+          onChange={(v) => onAtualizar('uf', v)}
+        />
+        <SelectFiltro
+          id="filtro-tecnica"
+          rotulo="Técnica"
+          valor={filtros.tecnica}
+          placeholder="Todas as técnicas"
+          opcoes={paraOpcoes(opcoes.tecnicas)}
+          onChange={(v) => onAtualizar('tecnica', v)}
+        />
+        <SelectFiltro
+          id="filtro-condicao"
+          rotulo="Condição clínica"
+          valor={filtros.condicao}
+          placeholder="Todas as condições"
+          opcoes={paraOpcoes(opcoes.condicoes)}
+          onChange={(v) => onAtualizar('condicao', v)}
+        />
+        <SelectFiltro
+          id="filtro-gestao"
+          rotulo="Gestão"
+          valor={filtros.gestao}
+          placeholder="Todas as gestões"
+          opcoes={paraOpcoes(opcoes.gestoes)}
+          onChange={(v) => onAtualizar('gestao', v)}
+        />
+        <SelectFiltro
+          id="filtro-napen"
+          rotulo="Rede NAPeN"
+          valor={filtros.membroNapen}
+          placeholder="Todos os serviços"
+          opcoes={[
+            { valor: 'Sim', rotulo: 'Membros da Rede NAPeN' },
+            { valor: 'Não', rotulo: 'Não membros' },
+          ]}
+          onChange={(v) => onAtualizar('membroNapen', v as FiltroSimNao)}
+        />
       </div>
 
-      {/* Gaveta Expansível (Progressive Disclosure): Filtros Secundários */}
+      {/* Gaveta Expansível (Progressive Disclosure): Filtros Secundários incluindo Situação */}
       {maisFiltrosAberto && (
         <div className="animate-enter mt-4 border-t border-border-subtle pt-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <div>
-              <label
-                htmlFor="filtro-acesso"
-                className="mb-1 block text-[11px] font-medium text-ink-secondary"
-              >
-                Forma de acesso
-              </label>
-              <select
-                id="filtro-acesso"
-                value={filtros.formaAcesso}
-                onChange={(e) => onAtualizar('formaAcesso', e.target.value)}
-                className={CLASSE_SELECT}
-              >
-                <option value="">Todas as formas</option>
-                {opcoes.formasAcesso.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filtro-faixa"
-                className="mb-1 block text-[11px] font-medium text-ink-secondary"
-              >
-                Faixa etária
-              </label>
-              <select
-                id="filtro-faixa"
-                value={filtros.faixaEtaria}
-                onChange={(e) => onAtualizar('faixaEtaria', e.target.value)}
-                className={CLASSE_SELECT}
-              >
-                <option value="">Todas as faixas</option>
-                {opcoes.faixasEtarias.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filtro-atividade"
-                className="mb-1 block text-[11px] font-medium text-ink-secondary"
-              >
-                Atividade realizada
-              </label>
-              <select
-                id="filtro-atividade"
-                value={filtros.atividade}
-                onChange={(e) => onAtualizar('atividade', e.target.value)}
-                className={CLASSE_SELECT}
-              >
-                <option value="">Todas as atividades</option>
-                {opcoes.atividades.map((at) => (
-                  <option key={at} value={at}>
-                    {at}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filtro-ies"
-                className="mb-1 block text-[11px] font-medium text-ink-secondary"
-              >
-                Vínculo com IES
-              </label>
-              <select
-                id="filtro-ies"
-                value={filtros.ligadoIes}
-                onChange={(e) => onAtualizar('ligadoIes', e.target.value)}
-                className={CLASSE_SELECT}
-              >
-                <option value="">Com ou sem vínculo</option>
-                <option value="Sim">Ligado a ensino/pesquisa</option>
-                <option value="Não">Sem vínculo institucional</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="filtro-profissao"
-                className="mb-1 block text-[11px] font-medium text-ink-secondary"
-              >
-                Profissão aplicadora
-              </label>
-              <select
-                id="filtro-profissao"
-                value={filtros.profissao}
-                onChange={(e) => onAtualizar('profissao', e.target.value)}
-                className={CLASSE_SELECT}
-              >
-                <option value="">Todas as profissões</option>
-                {opcoes.profissoes.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
+            <SelectFiltro
+              id="filtro-situacao"
+              rotulo="Situação do serviço"
+              valor={filtros.situacao}
+              placeholder="Todas as situações"
+              opcoes={paraOpcoes(opcoes.situacoes)}
+              onChange={(v) => onAtualizar('situacao', v)}
+            />
+            <SelectFiltro
+              id="filtro-acesso"
+              rotulo="Forma de acesso"
+              valor={filtros.formaAcesso}
+              placeholder="Todas as formas"
+              opcoes={paraOpcoes(opcoes.formasAcesso)}
+              onChange={(v) => onAtualizar('formaAcesso', v)}
+            />
+            <SelectFiltro
+              id="filtro-faixa"
+              rotulo="Faixa etária"
+              valor={filtros.faixaEtaria}
+              placeholder="Todas as faixas"
+              opcoes={paraOpcoes(opcoes.faixasEtarias)}
+              onChange={(v) => onAtualizar('faixaEtaria', v)}
+            />
+            <SelectFiltro
+              id="filtro-atividade"
+              rotulo="Atividade realizada"
+              valor={filtros.atividade}
+              placeholder="Todas as atividades"
+              opcoes={paraOpcoes(opcoes.atividades)}
+              onChange={(v) => onAtualizar('atividade', v)}
+            />
+            <SelectFiltro
+              id="filtro-ies"
+              rotulo="Vínculo com IES"
+              valor={filtros.ligadoIes}
+              placeholder="Com ou sem vínculo"
+              opcoes={[
+                { valor: 'Sim', rotulo: 'Ligado a ensino/pesquisa' },
+                { valor: 'Não', rotulo: 'Sem vínculo institucional' },
+              ]}
+              onChange={(v) => onAtualizar('ligadoIes', v as FiltroSimNao)}
+            />
+            <SelectFiltro
+              id="filtro-profissao"
+              rotulo="Profissão aplicadora"
+              valor={filtros.profissao}
+              placeholder="Todas as profissões"
+              opcoes={paraOpcoes(opcoes.profissoes)}
+              onChange={(v) => onAtualizar('profissao', v)}
+            />
           </div>
         </div>
       )}
 
-      {/* Pílulas de filtros ativos (só aparece quando há filtros) */}
+      {/* Pílulas de filtros ativos */}
       {pilulas.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
           <span className="text-[11px] font-medium text-ink-muted">Recorte ativo:</span>
@@ -350,7 +283,7 @@ export function BarraFiltros({
             <button
               key={pilula.chave}
               type="button"
-              onClick={() => onAtualizar(pilula.chave, '')}
+              onClick={() => onAtualizar(pilula.chave, '' as never)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-napen-teal-soft px-2.5 py-1 text-xs font-medium text-napen-navy transition-colors hover:bg-napen-teal hover:text-surface-primary"
             >
               <span>

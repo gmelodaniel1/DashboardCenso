@@ -82,7 +82,7 @@ export function KpiCardsRow({ kpis, totalServicosMapa }: KpiCardsRowProps) {
   ]
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
       {itens.map((item, idx) => {
         const estilo = ESTILOS_ACENTO[item.acento]
         const Icone = item.Icone

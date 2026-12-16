@@ -1,9 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -12,40 +9,22 @@ import {
   YAxis,
 } from 'recharts'
 import { ChevronDown, ChevronUp, Stethoscope, TrendingUp, Users, X } from 'lucide-react'
+import { PALETA_NAPEN } from '../constants/paleta'
 import { useIsMobile } from '../hooks/useIsMobile'
 import type { FiltrosGlobais, RegistroAnonimizado } from '../types/censo'
 import {
   construirSerieHistorica,
   contarFrequenciaArray,
-  type ItemFrequencia,
   type ItemSerieHistorica,
 } from '../utils/agregacoes'
 import { EstadoVazioAnalitico } from './EstadoVazioAnalitico'
+import { abreviarRotulo, GraficoBarrasHorizontal } from './GraficoBarrasHorizontal'
 
 interface GraficosClinicoEquipeHistoricoProps {
   registros: RegistroAnonimizado[]
   filtros: FiltrosGlobais
   onAlternarFiltro: (campo: keyof FiltrosGlobais, valor: string) => void
   onLimparFiltros: () => void
-}
-
-interface TooltipFreqProps {
-  active?: boolean
-  payload?: { payload: ItemFrequencia }[]
-}
-
-function TooltipFrequencia({ active, payload }: TooltipFreqProps) {
-  if (!active || !payload || payload.length === 0) return null
-  const item = payload[0].payload
-  return (
-    <div className="rounded-lg border border-border-subtle bg-surface-card px-3 py-2 shadow-[0_2px_8px_rgba(40,49,93,0.08)]">
-      <p className="text-xs font-semibold text-napen-navy">{item.nome}</p>
-      <p className="font-mono-data mt-1 text-xs text-ink-secondary">
-        <strong className="font-semibold text-napen-teal">{item.total}</strong>{' '}
-        {item.total === 1 ? 'serviço' : 'serviços'} ({item.percentual}% do recorte)
-      </p>
-    </div>
-  )
 }
 
 interface TooltipHistoricoProps {
@@ -84,18 +63,13 @@ function TooltipHistorico({ active, payload, modo }: TooltipHistoricoProps) {
   )
 }
 
-function abreviar(texto: string, max = 28): string {
-  if (texto.length <= max) return texto
-  return `${texto.slice(0, max - 1)}…`
-}
-
 export function GraficosClinicoEquipeHistorico({
   registros,
   filtros,
   onAlternarFiltro,
   onLimparFiltros,
 }: GraficosClinicoEquipeHistoricoProps) {
-  const isMobile = useIsMobile(640)
+  const isMobile = useIsMobile()
   const [mostrarTodasCondicoes, setMostrarTodasCondicoes] = useState(false)
   const [modoHistorico, setModoHistorico] = useState<'acumulado' | 'anual'>('acumulado')
 
@@ -120,12 +94,11 @@ export function GraficosClinicoEquipeHistorico({
   }, [dadosCondicoes, mostrarTodasCondicoes])
 
   const serieHistorica = useMemo(() => construirSerieHistorica(registros), [registros])
-
   const alturaCondicoes = Math.max(280, condicoesVisiveis.length * 32 + 24)
 
   return (
     <div className="space-y-6">
-      {/* Linha 1 em Zig-Zag Assimétrico (5fr / 7fr — invertido em relação à dobra anterior) */}
+      {/* Linha 1 em Zig-Zag Assimétrico (5fr / 7fr) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Esquerda (5fr): Equipe Multiprofissional e Atividades */}
         <article className="card-surface flex flex-col justify-between gap-5 p-5 lg:col-span-5">
@@ -148,76 +121,26 @@ export function GraficosClinicoEquipeHistorico({
                   onClick={() => onAlternarFiltro('profissao', filtros.profissao)}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-napen-plum-soft px-2 py-1 text-[11px] font-medium text-napen-plum"
                 >
-                  <span>{abreviar(filtros.profissao, 16)}</span>
+                  <span>{abreviarRotulo(filtros.profissao, 16)}</span>
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}
             </div>
 
-            {dadosProfissoes.length === 0 ? (
-              <EstadoVazioAnalitico onLimparFiltros={onLimparFiltros} />
-            ) : (
-              <div className="h-[250px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={dadosProfissoes}
-                    layout="vertical"
-                    margin={{ top: 4, right: 20, left: 4, bottom: 4 }}
-                  >
-                    <CartesianGrid stroke="#F0F0F0" horizontal={false} />
-                    <XAxis
-                      type="number"
-                      allowDecimals={false}
-                      tick={{
-                        fill: '#687089',
-                        fontSize: 11,
-                        fontFamily: 'JetBrains Mono, monospace',
-                      }}
-                      axisLine={{ stroke: '#E4E6EB' }}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      type="category"
-                      dataKey="nome"
-                      width={isMobile ? 110 : 132}
-                      tickFormatter={(val: string) => abreviar(val, isMobile ? 14 : 18)}
-                      tick={{ fill: '#28315D', fontSize: 11, fontWeight: 500 }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      cursor={{ fill: '#F5F1E8', opacity: 0.7 }}
-                      content={<TooltipFrequencia />}
-                    />
-                    <Bar
-                      dataKey="total"
-                      radius={[0, 4, 4, 0]}
-                      maxBarSize={20}
-                      onClick={(entry) => {
-                        if (entry && typeof entry.nome === 'string') {
-                          onAlternarFiltro('profissao', entry.nome)
-                        }
-                      }}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      {dadosProfissoes.map((item) => {
-                        const selecionada = filtros.profissao === item.nome
-                        const temOutra = Boolean(filtros.profissao && !selecionada)
-                        const cor = selecionada
-                          ? '#882061'
-                          : temOutra
-                            ? '#D3D7E0'
-                            : '#28315D'
-                        return <Cell key={item.nome} fill={cor} />
-                      })}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
+            <GraficoBarrasHorizontal
+              dados={dadosProfissoes}
+              valorAtivo={filtros.profissao}
+              corBase={PALETA_NAPEN.navy}
+              alturaPx={250}
+              larguraEixoY={isMobile ? 110 : 132}
+              maxCaracteresRotulo={isMobile ? 14 : 18}
+              tamanhoBarra={20}
+              tamanhoFonteEixoY={11}
+              onSelecionarItem={(nome) => onAlternarFiltro('profissao', nome)}
+              onLimparFiltros={onLimparFiltros}
+            />
           </div>
 
-          {/* Atividades realizadas (Assistência, Pesquisa, Ensino, Extensão) */}
           {dadosAtividades.length > 0 && (
             <div className="space-y-2 border-t border-border-subtle pt-4">
               <div className="flex items-center justify-between text-xs">
@@ -276,7 +199,7 @@ export function GraficosClinicoEquipeHistorico({
                   onClick={() => onAlternarFiltro('condicao', filtros.condicao)}
                   className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-napen-plum-soft px-2 py-1 text-[11px] font-medium text-napen-plum"
                 >
-                  <span>{abreviar(filtros.condicao, 18)}</span>
+                  <span>{abreviarRotulo(filtros.condicao, 18)}</span>
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}
@@ -303,67 +226,18 @@ export function GraficosClinicoEquipeHistorico({
             </div>
           </div>
 
-          {condicoesVisiveis.length === 0 ? (
-            <EstadoVazioAnalitico onLimparFiltros={onLimparFiltros} />
-          ) : (
-            <div style={{ height: `${alturaCondicoes}px` }} className="w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={condicoesVisiveis}
-                  layout="vertical"
-                  margin={{ top: 4, right: 24, left: 4, bottom: 4 }}
-                >
-                  <CartesianGrid stroke="#F0F0F0" horizontal={false} />
-                  <XAxis
-                    type="number"
-                    allowDecimals={false}
-                    tick={{
-                      fill: '#687089',
-                      fontSize: 11,
-                      fontFamily: 'JetBrains Mono, monospace',
-                    }}
-                    axisLine={{ stroke: '#E4E6EB' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="nome"
-                    width={isMobile ? 130 : 195}
-                    tickFormatter={(val: string) => abreviar(val, isMobile ? 18 : 28)}
-                    tick={{ fill: '#28315D', fontSize: isMobile ? 11 : 11.5, fontWeight: 500 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: '#F5F1E8', opacity: 0.7 }}
-                    content={<TooltipFrequencia />}
-                  />
-                  <Bar
-                    dataKey="total"
-                    radius={[0, 4, 4, 0]}
-                    maxBarSize={22}
-                    onClick={(entry) => {
-                      if (entry && typeof entry.nome === 'string') {
-                        onAlternarFiltro('condicao', entry.nome)
-                      }
-                    }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    {condicoesVisiveis.map((item) => {
-                      const selecionada = filtros.condicao === item.nome
-                      const temOutra = Boolean(filtros.condicao && !selecionada)
-                      const cor = selecionada
-                        ? '#882061'
-                        : temOutra
-                          ? '#D3D7E0'
-                          : '#129499'
-                      return <Cell key={item.nome} fill={cor} />
-                    })}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+          <GraficoBarrasHorizontal
+            dados={condicoesVisiveis}
+            valorAtivo={filtros.condicao}
+            corBase={PALETA_NAPEN.teal}
+            alturaPx={alturaCondicoes}
+            larguraEixoY={isMobile ? 130 : 195}
+            maxCaracteresRotulo={isMobile ? 18 : 28}
+            tamanhoBarra={22}
+            tamanhoFonteEixoY={isMobile ? 11 : 11.5}
+            onSelecionarItem={(nome) => onAlternarFiltro('condicao', nome)}
+            onLimparFiltros={onLimparFiltros}
+          />
         </article>
       </div>
 
@@ -435,21 +309,21 @@ export function GraficosClinicoEquipeHistorico({
                 data={serieHistorica}
                 margin={{ top: 10, right: 20, left: 0, bottom: 4 }}
               >
-                <CartesianGrid stroke="#F0F0F0" vertical={false} />
+                <CartesianGrid stroke={PALETA_NAPEN.surfaceSecondary} vertical={false} />
                 <XAxis
                   dataKey="ano"
                   tick={{
-                    fill: '#687089',
+                    fill: PALETA_NAPEN.inkMuted,
                     fontSize: 11,
                     fontFamily: 'JetBrains Mono, monospace',
                   }}
-                  axisLine={{ stroke: '#E4E6EB' }}
+                  axisLine={{ stroke: PALETA_NAPEN.borderSubtle }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
                   tick={{
-                    fill: '#687089',
+                    fill: PALETA_NAPEN.inkMuted,
                     fontSize: 11,
                     fontFamily: 'JetBrains Mono, monospace',
                   }}
@@ -461,19 +335,39 @@ export function GraficosClinicoEquipeHistorico({
                   type="monotone"
                   dataKey={modoHistorico === 'acumulado' ? 'acumuladoServicos' : 'novosServicos'}
                   name="Início nos serviços"
-                  stroke="#129499"
+                  stroke={PALETA_NAPEN.teal}
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: '#129499', stroke: '#FAFAFA', strokeWidth: 1.5 }}
-                  activeDot={{ r: 5, fill: '#129499', stroke: '#FAFAFA', strokeWidth: 2 }}
+                  dot={{
+                    r: 3.5,
+                    fill: PALETA_NAPEN.teal,
+                    stroke: PALETA_NAPEN.surfacePrimary,
+                    strokeWidth: 1.5,
+                  }}
+                  activeDot={{
+                    r: 5,
+                    fill: PALETA_NAPEN.teal,
+                    stroke: PALETA_NAPEN.surfacePrimary,
+                    strokeWidth: 2,
+                  }}
                 />
                 <Line
                   type="monotone"
                   dataKey={modoHistorico === 'acumulado' ? 'acumuladoNapen' : 'novasAdesoesNapen'}
                   name="Adesão Rede NAPeN"
-                  stroke="#882061"
+                  stroke={PALETA_NAPEN.plum}
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: '#882061', stroke: '#FAFAFA', strokeWidth: 1.5 }}
-                  activeDot={{ r: 5, fill: '#882061', stroke: '#FAFAFA', strokeWidth: 2 }}
+                  dot={{
+                    r: 3.5,
+                    fill: PALETA_NAPEN.plum,
+                    stroke: PALETA_NAPEN.surfacePrimary,
+                    strokeWidth: 1.5,
+                  }}
+                  activeDot={{
+                    r: 5,
+                    fill: PALETA_NAPEN.plum,
+                    stroke: PALETA_NAPEN.surfacePrimary,
+                    strokeWidth: 2,
+                  }}
                 />
               </LineChart>
             </ResponsiveContainer>

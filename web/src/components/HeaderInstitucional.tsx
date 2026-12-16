@@ -37,12 +37,12 @@ export function HeaderInstitucional({
     }
   }, [lgpdAberto])
 
-  const urlTelaCheia = (() => {
-    if (typeof window === 'undefined') return '#'
+  const abrirTelaCheia = () => {
+    if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
     url.searchParams.delete('embed')
-    return url.toString()
-  })()
+    window.open(url.toString(), '_blank', 'noopener,noreferrer')
+  }
 
   return (
     <header
@@ -124,42 +124,41 @@ export function HeaderInstitucional({
             className="btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
           >
             <ShieldCheck className="h-4 w-4 text-napen-teal" aria-hidden="true" />
-            <span className="hidden sm:inline">Privacidade LGPD</span>
+            <span className="hidden sm:inline">Privacidade &amp; Metodologia</span>
             <span className="sm:hidden">LGPD</span>
           </button>
 
           {embedMode && (
-            <a
-              href={urlTelaCheia}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Abrir painel completo em nova aba"
-              className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+            <button
+              type="button"
+              onClick={abrirTelaCheia}
+              title="Abrir painel completo em nova aba com os filtros atuais"
+              className="btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-xs"
             >
               <ExternalLink className="h-3.5 w-3.5 text-napen-navy" aria-hidden="true" />
               <span className="hidden sm:inline">Tela cheia</span>
-            </a>
+            </button>
           )}
 
-          {/* Popover de Governança e Privacidade LGPD */}
+          {/* Popover de Privacidade & Metodologia LGPD */}
           {lgpdAberto && (
             <div
               role="dialog"
-              aria-label="Governança de dados e conformidade LGPD"
-              className="card-surface absolute top-full right-0 mt-2 w-[min(92vw,380px)] p-4 text-left"
+              aria-label="Privacidade LGPD e metodologia estatística"
+              className="card-surface absolute top-full right-0 mt-2 w-[min(92vw,410px)] p-4 text-left"
               style={{ zIndex: 'var(--z-overlay)' }}
             >
               <div className="mb-2.5 flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-napen-teal" aria-hidden="true" />
                   <h2 className="text-sm font-semibold text-napen-navy">
-                    Governança de Dados e LGPD
+                    Privacidade LGPD e Metodologia
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setLgpdAberto(false)}
-                  aria-label="Fechar aviso de privacidade"
+                  aria-label="Fechar aviso de privacidade e metodologia"
                   className="cursor-pointer rounded p-1 text-ink-muted transition-colors hover:bg-surface-secondary hover:text-napen-navy"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -168,28 +167,36 @@ export function HeaderInstitucional({
 
               <div className="space-y-2.5 text-xs leading-relaxed text-ink-secondary">
                 <p>
-                  Este painel é estático e consome apenas bases públicas previamente anonimizadas
-                  em conformidade com a LGPD. Nenhum dado pessoal do respondente, CNPJ ou CNES é
-                  exportado para o navegador.
+                  <strong className="font-semibold text-napen-navy">Consentimento e LGPD:</strong>{' '}
+                  são mantidas apenas respostas com consentimento explícito. E-mails pessoais, CNPJ,
+                  CNES e campos abertos de curadoria nunca são exportados para este painel estático.
+                </p>
+                <p>
+                  <strong className="font-semibold text-napen-navy">Deduplicação:</strong> quando um
+                  mesmo serviço envia mais de uma resposta, mantém-se exclusivamente a submissão
+                  mais recente (por CNPJ ou pela combinação nome do serviço, UF e município).
                 </p>
                 <p>
                   <strong className="font-semibold text-napen-navy">
-                    Indicadores e gráficos:
+                    Indicadores vs. Mapa público:
                   </strong>{' '}
-                  consideram 100% dos serviços que consentiram participar do III Censo
+                  os gráficos consideram 100% dos serviços válidos
                   {typeof totalServicos === 'number' ? (
-                    <span className="font-mono-data"> ({totalServicos} serviços)</span>
+                    <span className="font-mono-data"> ({totalServicos})</span>
                   ) : null}
-                  , sem exposição de identidade.
-                </p>
-                <p>
-                  <strong className="font-semibold text-napen-navy">Mapa público:</strong> exibe
-                  exclusivamente os serviços que autorizaram de forma explícita sua divulgação no
-                  mapa da Rede NAPeN
+                  , enquanto o mapa exibe apenas quem autorizou divulgação pública
                   {typeof totalMapa === 'number' ? (
-                    <span className="font-mono-data"> ({totalMapa} visíveis)</span>
+                    <span className="font-mono-data"> ({totalMapa})</span>
                   ) : null}
                   .
+                </p>
+                <p>
+                  <strong className="font-semibold text-napen-navy">
+                    Respostas multivaloradas:
+                  </strong>{' '}
+                  um serviço pode utilizar várias técnicas, profissões ou condições simultaneamente;
+                  por isso, a soma dos percentuais em gráficos de múltipla escolha pode superar
+                  100%.
                 </p>
               </div>
             </div>

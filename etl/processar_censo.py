@@ -199,43 +199,64 @@ def preparar_dataframe_censo(df_bruto: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def extrair_campos_comuns(row: pd.Series) -> dict[str, Any]:
+    """Extrai em um único ponto os campos categóricos e multivalorados compartilhados."""
+    return {
+        "regiao": row["_regiao"],
+        "uf": row["_uf"] or "NI",
+        "municipio": limpar_texto(row["_municipio"]) or "Não informado",
+        "organizacao": limpar_texto(row["Como o serviço está organizado?"]) or "Não informado",
+        "membro_napen": normalizar_sim_nao(row["O serviço faz parte da Rede NAPeN?"]),
+        "ligado_ies": normalizar_sim_nao(
+            row["O serviço está ligado a alguma instituição de ensino ou pesquisa?"]
+        ),
+        "atividades": parse_multivalorado(
+            row["Que atividades o serviço realiza com neuromodulação não invasiva?"],
+            campo="atividades",
+        ),
+        "gestao": limpar_texto(row["Como é a gestão do serviço?"]) or "Não informada",
+        "situacao": limpar_texto(row["Qual a situação atual do serviço?"]) or "Não informada",
+        "faixas_etarias": parse_multivalorado(
+            row["Que faixas etárias o serviço atende?"], campo="faixas_etarias"
+        ),
+        "formas_acesso": parse_multivalorado(
+            row["Como as pessoas têm acesso ao atendimento ou aos protocolos do serviço?"],
+            campo="formas_acesso",
+        ),
+        "tecnicas": parse_multivalorado(
+            row["Quais técnicas de neuromodulação o serviço usa?"], campo="tecnicas"
+        ),
+        "profissoes": parse_multivalorado(
+            row["Quais profissões aplicam as técnicas?"], campo="profissoes"
+        ),
+        "condicoes": parse_multivalorado(
+            row["Em quais condições o serviço usa as técnicas?"], campo="condicoes"
+        ),
+    }
+
+
 def construir_dados_agregados(
     df_limpo: pd.DataFrame,
     *,
-    fonte_nome: str,
     usando_mock: bool,
-    total_linhas_brutas: int,
 ) -> dict[str, Any]:
     """Projeta 100% dos serviços consentidos usando exclusivamente a allowlist anonimizada."""
     registros: list[dict[str, Any]] = []
 
     for idx, row in df_limpo.iterrows():
-        membro_napen = normalizar_sim_nao(row["O serviço faz parte da Rede NAPeN?"])
+        comuns = extrair_campos_comuns(row)
         ano_adesao = (
             parse_inteiro(row["Se faz parte: em que ano o serviço aderiu à Rede NAPeN?"])
-            if membro_napen == "Sim"
+            if comuns["membro_napen"] == "Sim"
             else None
         )
         registro = {
+            **comuns,
             "id_anonimo": f"srv_{idx + 1:03d}",
-            "regiao": row["_regiao"],
-            "uf": row["_uf"] or "NI",
-            "municipio": limpar_texto(row["_municipio"]) or "Não informado",
-            "organizacao": limpar_texto(row["Como o serviço está organizado?"]) or "Não informado",
             "respondeu_anterior": normalizar_sim_nao(
                 row["Este serviço já respondeu a alguma edição anterior do Censo NAPeN?"]
             ),
-            "membro_napen": membro_napen,
             "ano_adesao_napen": ano_adesao,
-            "ligado_ies": normalizar_sim_nao(
-                row["O serviço está ligado a alguma instituição de ensino ou pesquisa?"]
-            ),
-            "atividades": parse_multivalorado(
-                row["Que atividades o serviço realiza com neuromodulação não invasiva?"],
-                campo="atividades",
-            ),
-            "gestao": limpar_texto(row["Como é a gestão do serviço?"]) or "Não informada",
-            "situacao": limpar_texto(row["Qual a situação atual do serviço?"]) or "Não informada",
             "ano_inicio": parse_inteiro(
                 row["Em que ano o serviço começou a oferecer neuromodulação não invasiva?"]
             ),
@@ -245,16 +266,6 @@ def construir_dados_agregados(
                 ]
             )
             or "Não informada",
-            "faixas_etarias": parse_multivalorado(
-                row["Que faixas etárias o serviço atende?"], campo="faixas_etarias"
-            ),
-            "formas_acesso": parse_multivalorado(
-                row["Como as pessoas têm acesso ao atendimento ou aos protocolos do serviço?"],
-                campo="formas_acesso",
-            ),
-            "tecnicas": parse_multivalorado(
-                row["Quais técnicas de neuromodulação o serviço usa?"], campo="tecnicas"
-            ),
             "qtd_aplicadores": parse_inteiro(
                 row["Quantas pessoas aplicam as técnicas no serviço, incluindo você?"]
             )
@@ -263,12 +274,6 @@ def construir_dados_agregados(
                 row["Quantos equipamentos de neuromodulação o serviço tem?"]
             )
             or 0,
-            "profissoes": parse_multivalorado(
-                row["Quais profissões aplicam as técnicas?"], campo="profissoes"
-            ),
-            "condicoes": parse_multivalorado(
-                row["Em quais condições o serviço usa as técnicas?"], campo="condicoes"
-            ),
         }
         registros.append({k: v for k, v in registro.items() if k in ALLOWLIST_AGREGADOS})
 
@@ -283,9 +288,7 @@ def construir_dados_agregados(
         "metadata": {
             "atualizado_em": agora.isoformat(timespec="seconds"),
             "atualizado_em_legivel": agora.strftime("%d/%m/%Y %H:%M"),
-            "fonte": fonte_nome,
             "usando_mock": usando_mock,
-            "total_linhas_brutas": total_linhas_brutas,
             "total_servicos_validos": len(registros),
             "total_servicos_mapa": total_mapa,
             "ufs_alcancadas": len(ufs_validas),
@@ -307,57 +310,26 @@ def construir_servicos_mapa(
     servicos: list[dict[str, Any]] = []
 
     for idx, row in df_autorizados.iterrows():
-        uf = row["_uf"] or "NI"
-        municipio = limpar_texto(row["_municipio"]) or "Não informado"
+        comuns = extrair_campos_comuns(row)
         cep_digitos = limpar_digitos(row["CEP do serviço"])
-        lat, lng = geocodificador.resolver(cep_digitos, uf, municipio)
+        lat, lng = geocodificador.resolver(cep_digitos, comuns["uf"], comuns["municipio"])
 
-        ligado_ies = normalizar_sim_nao(
-            row["O serviço está ligado a alguma instituição de ensino ou pesquisa?"]
-        )
         nome_ies = (
             limpar_texto(row['Se respondeu "Sim": qual a instituição de ensino ou pesquisa?'])
-            if ligado_ies == "Sim"
+            if comuns["ligado_ies"] == "Sim"
             else ""
         )
 
         item = {
+            **comuns,
             "id_mapa": f"map_{idx + 1:03d}",
             "nome_servico": limpar_texto(row["Nome do serviço"]) or "Serviço de Neuromodulação",
             "sigla": limpar_texto(row["Sigla do serviço (se houver)"]) or None,
-            "organizacao": limpar_texto(row["Como o serviço está organizado?"]) or "Não informado",
-            "membro_napen": normalizar_sim_nao(row["O serviço faz parte da Rede NAPeN?"]),
-            "ligado_ies": ligado_ies,
             "nome_ies": nome_ies or None,
-            "regiao": row["_regiao"],
-            "uf": uf,
-            "municipio": municipio,
             "endereco": limpar_texto(row["Endereço do serviço (rua e número)"]) or None,
             "cep": formatar_cep(row["CEP do serviço"]),
             "lat": lat,
             "lng": lng,
-            "atividades": parse_multivalorado(
-                row["Que atividades o serviço realiza com neuromodulação não invasiva?"],
-                campo="atividades",
-            ),
-            "gestao": limpar_texto(row["Como é a gestão do serviço?"]) or "Não informada",
-            "situacao": limpar_texto(row["Qual a situação atual do serviço?"]) or "Não informada",
-            "faixas_etarias": parse_multivalorado(
-                row["Que faixas etárias o serviço atende?"], campo="faixas_etarias"
-            ),
-            "formas_acesso": parse_multivalorado(
-                row["Como as pessoas têm acesso ao atendimento ou aos protocolos do serviço?"],
-                campo="formas_acesso",
-            ),
-            "tecnicas": parse_multivalorado(
-                row["Quais técnicas de neuromodulação o serviço usa?"], campo="tecnicas"
-            ),
-            "profissoes": parse_multivalorado(
-                row["Quais profissões aplicam as técnicas?"], campo="profissoes"
-            ),
-            "condicoes": parse_multivalorado(
-                row["Em quais condições o serviço usa as técnicas?"], campo="condicoes"
-            ),
             "site": sanitizar_site(row["Site do serviço"]),
             "instagram": sanitizar_instagram(row["Instagram do serviço"]),
             "telefone": limpar_texto(row["WhatsApp ou telefone do serviço (com DDD)"]) or None,
@@ -383,12 +355,7 @@ def executar_pipeline(
     df_bruto = pd.read_csv(csv_path, dtype=str, keep_default_na=False)
     df_limpo = preparar_dataframe_censo(df_bruto)
 
-    dados_agregados = construir_dados_agregados(
-        df_limpo,
-        fonte_nome=csv_path.name,
-        usando_mock=usando_mock,
-        total_linhas_brutas=len(df_bruto),
-    )
+    dados_agregados = construir_dados_agregados(df_limpo, usando_mock=usando_mock)
 
     geocodificador = GeocodificadorCenso(cache_path=cache_path, offline=offline)
     servicos_mapa = construir_servicos_mapa(df_limpo, geocodificador)
@@ -407,9 +374,9 @@ def executar_pipeline(
 
     modo = "BASE SIMULADA (MOCK)" if usando_mock else "BASE OFICIAL (data/raw)"
     meta = dados_agregados["metadata"]
-    print(f"[ETL NAPeN] Fonte: {csv_path.name} [{modo}]")
+    print(f"[ETL NAPeN] Fonte interna: {csv_path.name} [{modo}]")
     print(
-        f"[ETL NAPeN] Linhas brutas: {meta['total_linhas_brutas']} -> "
+        f"[ETL NAPeN] Linhas lidas: {len(df_bruto)} -> "
         f"Válidos: {meta['total_servicos_validos']} | "
         f"Autorizados no mapa: {len(servicos_mapa)} "
         f"(cache hits: {geocodificador.cache_hits}, consultas externas: {geocodificador.consultas_externas})"

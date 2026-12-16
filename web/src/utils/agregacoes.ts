@@ -1,3 +1,4 @@
+import { ORDEM_REGIOES } from '../constants/paleta'
 import type { KpisResumo, RegistroAnonimizado } from '../types/censo'
 
 export function calcularMediana(valores: number[]): number {
@@ -99,13 +100,11 @@ export function gerarFraseSintese(kpis: KpisResumo, totalMapa?: number | null): 
   }
 
   const partes: string[] = [
-    `${formatarNumero(kpis.totalServicos)} serviços mapeados em ${kpis.ufsAlcancadas} estados (${kpis.regioesAlcancadas} de 5 regiões)`,
+    `${formatarNumero(kpis.totalServicos)} ${kpis.totalServicos === 1 ? 'serviço mapeado' : 'serviços mapeados'} em ${kpis.ufsAlcancadas} ${kpis.ufsAlcancadas === 1 ? 'estado' : 'estados'} (${kpis.regioesAlcancadas} de 5 regiões)`,
   ]
 
   if (kpis.tecnicaPredominante) {
-    partes.push(
-      `${kpis.percentualTecnicaPredominante}% utilizam ${kpis.tecnicaPredominante}`,
-    )
+    partes.push(`${kpis.percentualTecnicaPredominante}% utilizam ${kpis.tecnicaPredominante}`)
   }
 
   partes.push(`${kpis.percentualIes}% vinculados a instituições de ensino ou pesquisa`)
@@ -125,8 +124,6 @@ export interface ItemCobertura {
   percentual: number
   membrosNapen: number
 }
-
-const ORDEM_REGIOES = ['Sudeste', 'Nordeste', 'Sul', 'Centro-Oeste', 'Norte']
 
 export function agruparPorRegiao(registros: RegistroAnonimizado[]): ItemCobertura[] {
   const totalGeral = registros.length
@@ -180,45 +177,20 @@ export function agruparPorUf(registros: RegistroAnonimizado[]): ItemCobertura[] 
     .sort((a, b) => b.total - a.total || a.rotulo.localeCompare(b.rotulo, 'pt-BR'))
 }
 
-export function formatarLinkInstagram(instagram: string | null): string | null {
-  if (!instagram) return null
-  const handle = instagram.replace(/^@+/, '').trim()
-  if (!handle) return null
-  return `https://instagram.com/${encodeURIComponent(handle)}`
-}
-
-export function resolverLinkTelefone(telefone: string | null): {
-  href: string
-  ehWhatsApp: boolean
-} | null {
-  if (!telefone) return null
-  const digitos = telefone.replace(/\D+/g, '')
-  if (digitos.length < 10) return null
-
-  const semDdi = digitos.startsWith('55') && digitos.length >= 12 ? digitos.slice(2) : digitos
-  const comDdi = `55${semDdi}`
-  // Celular brasileiro (11 dígitos com 9 após o DDD) -> link direto WhatsApp
-  const ehCelular = semDdi.length === 11 && semDdi[2] === '9'
-  if (ehCelular) {
-    return { href: `https://wa.me/${comDdi}`, ehWhatsApp: true }
-  }
-  return { href: `tel:+${comDdi}`, ehWhatsApp: false }
-}
-
-export function extrairDominioLegivel(site: string | null): string | null {
-  if (!site) return null
-  try {
-    const url = new URL(site)
-    return url.hostname.replace(/^www\./, '')
-  } catch {
-    return site
-  }
-}
-
 export interface ItemFrequencia {
   nome: string
   total: number
   percentual: number
+}
+
+function finalizarFrequencias(mapa: Map<string, number>, totalBase: number): ItemFrequencia[] {
+  return Array.from(mapa.entries())
+    .map(([nome, total]) => ({
+      nome,
+      total,
+      percentual: Math.round((total / totalBase) * 100),
+    }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'))
 }
 
 export function contarFrequenciaArray(
@@ -235,14 +207,7 @@ export function contarFrequenciaArray(
       mapa.set(valor, (mapa.get(valor) ?? 0) + 1)
     }
   }
-
-  return Array.from(mapa.entries())
-    .map(([nome, total]) => ({
-      nome,
-      total,
-      percentual: Math.round((total / totalBase) * 100),
-    }))
-    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'))
+  return finalizarFrequencias(mapa, totalBase)
 }
 
 export function contarFrequenciaCampo(
@@ -258,14 +223,7 @@ export function contarFrequenciaCampo(
     if (!valor) continue
     mapa.set(valor, (mapa.get(valor) ?? 0) + 1)
   }
-
-  return Array.from(mapa.entries())
-    .map(([nome, total]) => ({
-      nome,
-      total,
-      percentual: Math.round((total / totalBase) * 100),
-    }))
-    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'))
+  return finalizarFrequencias(mapa, totalBase)
 }
 
 export interface ItemSerieHistorica {

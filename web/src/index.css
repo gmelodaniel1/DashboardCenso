@@ -54,6 +54,12 @@
     overflow-x: clip;
   }
 
+  html.embed-mode,
+  body.embed-mode {
+    min-height: auto;
+    height: auto;
+  }
+
   button,
   a,
   input,

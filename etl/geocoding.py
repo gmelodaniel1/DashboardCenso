@@ -2,6 +2,8 @@
 
 Ordem de resolução (executada apenas para serviços com autorização explícita no mapa):
 1. Cache local persistente (`etl/geocode_cache.json`) por CEP (8 dígitos) ou Município+UF.
+   Entradas de origem `centroide_offline` nunca são salvas em chave `cep:*` e são ignoradas
+   em execuções online para não envenenar consultas futuras à BrasilAPI/Nominatim.
 2. BrasilAPI CEP v2 (quando online e CEP válido).
 3. Nominatim / OpenStreetMap por Município + UF + Brasil (quando online, respeitando rate limit).
 4. Centroides municipais/estaduais embutidos (fallback determinístico e modo `--offline`).
@@ -21,7 +23,6 @@ from schema_censo import normalizar_slug
 
 DEFAULT_CACHE_PATH = Path(__file__).resolve().parent / "geocode_cache.json"
 
-# Centroides das 27 capitais + principais polos universitários/clínicos do Brasil
 CENTROIDES_MUNICIPIOS: dict[str, tuple[float, float]] = {
     "AC:rio branco": (-9.9754, -67.8249),
     "AL:maceio": (-9.6658, -35.7350),
@@ -131,11 +132,26 @@ class GeocodificadorCenso:
 
     def salvar_cache(self) -> None:
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-        ordenado = dict(sorted(self.cache.items()))
+        # Nunca persiste centroides offline sob chave de CEP para não envenenar consultas online
+        filtrado = {
+            k: v
+            for k, v in self.cache.items()
+            if not (k.startswith("cep:") and v.get("origem") == "centroide_offline")
+        }
+        ordenado = dict(sorted(filtrado.items()))
         self.cache_path.write_text(
             json.dumps(ordenado, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+
+    def _buscar_cache(self, chave: str | None, *, aceitar_offline: bool) -> tuple[float, float] | None:
+        if not chave or chave not in self.cache:
+            return None
+        item = self.cache[chave]
+        if not aceitar_offline and item.get("origem") == "centroide_offline":
+            return None
+        self.cache_hits += 1
+        return float(item["lat"]), float(item["lng"])
 
     def _consultar_brasilapi_cep(self, cep_digitos: str) -> tuple[float, float] | None:
         url = f"https://brasilapi.com.br/api/cep/v2/{cep_digitos}"
@@ -199,16 +215,16 @@ class GeocodificadorCenso:
         chave_cep = f"cep:{cep_digitos}" if len(cep_digitos) == 8 else None
         chave_mun = f"mun:{uf}:{normalizar_slug(municipio)}"
 
-        # 1. Verifica cache local primeiro
-        if chave_cep and chave_cep in self.cache:
-            self.cache_hits += 1
-            item = self.cache[chave_cep]
-            return float(item["lat"]), float(item["lng"])
+        # 1. Cache de CEP (apenas entradas autoritativas em modo online)
+        em_cache = self._buscar_cache(chave_cep, aceitar_offline=self.offline)
+        if em_cache:
+            return em_cache
 
-        if chave_mun in self.cache and (self.offline or not chave_cep):
-            self.cache_hits += 1
-            item = self.cache[chave_mun]
-            return float(item["lat"]), float(item["lng"])
+        # Em modo offline ou sem CEP, aceita cache municipal imediatamente
+        if self.offline or not chave_cep:
+            em_cache = self._buscar_cache(chave_mun, aceitar_offline=self.offline)
+            if em_cache:
+                return em_cache
 
         # 2. Tentativas online (quando não está em modo --offline)
         if not self.offline:
@@ -222,10 +238,9 @@ class GeocodificadorCenso:
                     }
                     return coords
 
-            if chave_mun in self.cache:
-                self.cache_hits += 1
-                item = self.cache[chave_mun]
-                return float(item["lat"]), float(item["lng"])
+            em_cache = self._buscar_cache(chave_mun, aceitar_offline=False)
+            if em_cache:
+                return em_cache
 
             coords = self._consultar_nominatim(municipio, uf)
             if coords:
@@ -236,14 +251,14 @@ class GeocodificadorCenso:
                 }
                 return coords
 
-        # 3. Fallback determinístico por centroide municipal/estadual
+        # 3. Fallback determinístico salvo apenas na chave municipal (nunca sobrescreve chave_cep)
         lat, lng = self._fallback_centroide(uf, municipio)
-        chave_destino = chave_cep or chave_mun
-        self.cache[chave_destino] = {
-            "lat": round(lat, 6),
-            "lng": round(lng, 6),
-            "origem": "centroide_offline",
-        }
+        if chave_mun not in self.cache:
+            self.cache[chave_mun] = {
+                "lat": round(lat, 6),
+                "lng": round(lng, 6),
+                "origem": "centroide_offline",
+            }
         return lat, lng
 
 

@@ -21,9 +21,8 @@ import { useFiltrosUrl } from './hooks/useFiltrosUrl'
 import type { ServicoMapa } from './types/censo'
 import { calcularKpis } from './utils/agregacoes'
 import {
+  aplicarFiltrosComLGPD,
   extrairOpcoesFiltros,
-  filtrarRegistrosAgregados,
-  filtrarServicosMapa,
   gerarSugestoesContextuais,
   listarPilulasAtivas,
 } from './utils/filtros'
@@ -46,14 +45,9 @@ export default function App() {
     [todosRegistros, filtros.regiao],
   )
 
-  const registrosFiltrados = useMemo(
-    () => filtrarRegistrosAgregados(todosRegistros, filtros),
-    [todosRegistros, filtros],
-  )
-
-  const servicosMapaFiltrados = useMemo(
-    () => filtrarServicosMapa(servicosMapa, filtros),
-    [servicosMapa, filtros],
+  const { registrosFiltrados, servicosMapaFiltrados, buscaSomenteMapa } = useMemo(
+    () => aplicarFiltrosComLGPD(todosRegistros, servicosMapa, filtros),
+    [todosRegistros, servicosMapa, filtros],
   )
 
   // Fecha o card de detalhe caso os filtros atuais ocultem o serviço selecionado
@@ -78,7 +72,11 @@ export default function App() {
   )
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-surface-primary text-ink-primary">
+    <div
+      className={`flex flex-col bg-surface-primary text-ink-primary ${
+        embedMode ? '' : 'min-h-[100dvh]'
+      }`}
+    >
       <a
         href="#conteudo-principal"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[300] focus:rounded-lg focus:bg-napen-navy focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-surface-primary"
@@ -144,6 +142,8 @@ export default function App() {
             kpis={kpis}
             totalMapaFiltrado={servicosMapaFiltrados.length}
             temFiltrosAtivos={temFiltrosAtivos}
+            buscaSomenteMapa={buscaSomenteMapa}
+            termoBusca={filtros.busca.trim()}
             sugestoes={sugestoesContextuais}
             onAplicarSugestao={(campo, valor) => atualizarFiltro(campo, valor)}
             onLimparFiltros={limparFiltros}

@@ -19,7 +19,7 @@ import {
   extrairDominioLegivel,
   formatarLinkInstagram,
   resolverLinkTelefone,
-} from '../utils/agregacoes'
+} from '../utils/contatos'
 
 interface DetalheServicoCardProps {
   servico: ServicoMapa
@@ -165,7 +165,7 @@ export function DetalheServicoCard({ servico, onFechar }: DetalheServicoCardProp
         )}
 
         {/* Acesso, Faixas Etárias e Equipe */}
-        <div className="grid grid-cols-1 gap-3 border-t border-border-subtle pt-4 text-xs sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 border-t border-border-subtle pt-4 text-xs md:grid-cols-2">
           <div className="space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               Formas de acesso
@@ -213,7 +213,7 @@ export function DetalheServicoCard({ servico, onFechar }: DetalheServicoCardProp
           </h4>
 
           {temContatos ? (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {servico.site && (
                 <a
                   href={servico.site}

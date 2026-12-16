@@ -1,4 +1,10 @@
-import type { FiltrosGlobais, RegistroAnonimizado, ServicoMapa } from '../types/censo'
+import { ORDEM_REGIOES } from '../constants/paleta'
+import type {
+  FiltrosGlobais,
+  FiltroSimNao,
+  RegistroAnonimizado,
+  ServicoMapa,
+} from '../types/censo'
 
 export const FILTROS_INICIAIS: FiltrosGlobais = {
   busca: '',
@@ -7,6 +13,7 @@ export const FILTROS_INICIAIS: FiltrosGlobais = {
   tecnica: '',
   condicao: '',
   gestao: '',
+  situacao: '',
   membroNapen: '',
   formaAcesso: '',
   faixaEtaria: '',
@@ -22,6 +29,7 @@ const CHAVES_URL: Record<keyof FiltrosGlobais, string> = {
   tecnica: 'tecnica',
   condicao: 'condicao',
   gestao: 'gestao',
+  situacao: 'situacao',
   membroNapen: 'napen',
   formaAcesso: 'acesso',
   faixaEtaria: 'faixa',
@@ -37,6 +45,7 @@ export const ROTULOS_FILTROS: Record<keyof FiltrosGlobais, string> = {
   tecnica: 'Técnica',
   condicao: 'Condição',
   gestao: 'Gestão',
+  situacao: 'Situação',
   membroNapen: 'Rede NAPeN',
   formaAcesso: 'Acesso',
   faixaEtaria: 'Faixa etária',
@@ -53,25 +62,28 @@ export function normalizarTextoBusca(valor: string): string {
     .trim()
 }
 
-function correspondeFiltrosComuns(
-  item: {
-    regiao: string
-    uf: string
-    gestao: string
-    membro_napen: string
-    ligado_ies: string
-    tecnicas: string[]
-    condicoes: string[]
-    formas_acesso: string[]
-    faixas_etarias: string[]
-    atividades: string[]
-    profissoes: string[]
-  },
-  filtros: FiltrosGlobais,
-): boolean {
+interface CamposFiltraveisComuns {
+  municipio: string
+  regiao: string
+  uf: string
+  gestao: string
+  organizacao: string
+  situacao: string
+  membro_napen: string
+  ligado_ies: string
+  tecnicas: string[]
+  condicoes: string[]
+  formas_acesso: string[]
+  faixas_etarias: string[]
+  atividades: string[]
+  profissoes: string[]
+}
+
+function correspondeFiltrosComuns(item: CamposFiltraveisComuns, filtros: FiltrosGlobais): boolean {
   if (filtros.regiao && item.regiao !== filtros.regiao) return false
   if (filtros.uf && item.uf !== filtros.uf) return false
   if (filtros.gestao && item.gestao !== filtros.gestao) return false
+  if (filtros.situacao && item.situacao !== filtros.situacao) return false
   if (filtros.membroNapen && item.membro_napen !== filtros.membroNapen) return false
   if (filtros.ligadoIes && item.ligado_ies !== filtros.ligadoIes) return false
   if (filtros.tecnica && !item.tecnicas.includes(filtros.tecnica)) return false
@@ -83,32 +95,34 @@ function correspondeFiltrosComuns(
   return true
 }
 
+function montarTextoPesquisavel(item: CamposFiltraveisComuns, extras: (string | null)[] = []): string {
+  return normalizarTextoBusca(
+    [
+      ...extras.filter(Boolean),
+      item.municipio,
+      item.uf,
+      item.regiao,
+      item.gestao,
+      item.organizacao,
+      item.situacao,
+      ...item.tecnicas,
+      ...item.condicoes,
+      ...item.formas_acesso,
+      ...item.profissoes,
+      ...item.atividades,
+    ].join(' '),
+  )
+}
+
 export function filtrarRegistrosAgregados(
   registros: RegistroAnonimizado[],
   filtros: FiltrosGlobais,
 ): RegistroAnonimizado[] {
   const termo = normalizarTextoBusca(filtros.busca)
-
   return registros.filter((reg) => {
     if (!correspondeFiltrosComuns(reg, filtros)) return false
     if (!termo) return true
-
-    const textoPesquisavel = normalizarTextoBusca(
-      [
-        reg.municipio,
-        reg.uf,
-        reg.regiao,
-        reg.gestao,
-        reg.organizacao,
-        reg.situacao,
-        ...reg.tecnicas,
-        ...reg.condicoes,
-        ...reg.formas_acesso,
-        ...reg.profissoes,
-        ...reg.atividades,
-      ].join(' '),
-    )
-    return textoPesquisavel.includes(termo)
+    return montarTextoPesquisavel(reg).includes(termo)
   })
 }
 
@@ -117,31 +131,45 @@ export function filtrarServicosMapa(
   filtros: FiltrosGlobais,
 ): ServicoMapa[] {
   const termo = normalizarTextoBusca(filtros.busca)
-
   return servicos.filter((srv) => {
     if (!correspondeFiltrosComuns(srv, filtros)) return false
     if (!termo) return true
-
-    const textoPesquisavel = normalizarTextoBusca(
-      [
-        srv.nome_servico,
-        srv.sigla ?? '',
-        srv.nome_ies ?? '',
-        srv.municipio,
-        srv.uf,
-        srv.regiao,
-        srv.gestao,
-        srv.organizacao,
-        srv.situacao,
-        ...srv.tecnicas,
-        ...srv.condicoes,
-        ...srv.formas_acesso,
-        ...srv.profissoes,
-        ...srv.atividades,
-      ].join(' '),
-    )
-    return textoPesquisavel.includes(termo)
+    return montarTextoPesquisavel(srv, [srv.nome_servico, srv.sigla, srv.nome_ies]).includes(termo)
   })
+}
+
+/**
+ * Avalia simultaneamente agregados e mapa respeitando a anonimização LGPD:
+ * quando a busca textual encontra serviços pelo nome/sigla/IES no mapa mas não há
+ * correspondência textual na base anonimizada, preserva os indicadores categóricos
+ * e sinaliza `buscaSomenteMapa = true` em vez de zerar os KPIs e gráficos.
+ */
+export function aplicarFiltrosComLGPD(
+  registros: RegistroAnonimizado[],
+  servicosMapa: ServicoMapa[],
+  filtros: FiltrosGlobais,
+): {
+  registrosFiltrados: RegistroAnonimizado[]
+  servicosMapaFiltrados: ServicoMapa[]
+  buscaSomenteMapa: boolean
+} {
+  const servicosMapaFiltrados = filtrarServicosMapa(servicosMapa, filtros)
+  const agregadosComBusca = filtrarRegistrosAgregados(registros, filtros)
+
+  if (filtros.busca.trim() && agregadosComBusca.length === 0 && servicosMapaFiltrados.length > 0) {
+    const agregadosCategoricos = filtrarRegistrosAgregados(registros, { ...filtros, busca: '' })
+    return {
+      registrosFiltrados: agregadosCategoricos,
+      servicosMapaFiltrados,
+      buscaSomenteMapa: true,
+    }
+  }
+
+  return {
+    registrosFiltrados: agregadosComBusca,
+    servicosMapaFiltrados,
+    buscaSomenteMapa: false,
+  }
 }
 
 export interface OpcoesFiltros {
@@ -150,6 +178,7 @@ export interface OpcoesFiltros {
   tecnicas: string[]
   condicoes: string[]
   gestoes: string[]
+  situacoes: string[]
   formasAcesso: string[]
   faixasEtarias: string[]
   atividades: string[]
@@ -165,6 +194,7 @@ export function extrairOpcoesFiltros(
   const tecnicas = new Set<string>()
   const condicoes = new Set<string>()
   const gestoes = new Set<string>()
+  const situacoes = new Set<string>()
   const formasAcesso = new Set<string>()
   const faixasEtarias = new Set<string>()
   const atividades = new Set<string>()
@@ -176,6 +206,7 @@ export function extrairOpcoesFiltros(
       ufs.add(r.uf)
     }
     if (r.gestao && r.gestao !== 'Não informada') gestoes.add(r.gestao)
+    if (r.situacao && r.situacao !== 'Não informada') situacoes.add(r.situacao)
     r.tecnicas.forEach((v) => v && tecnicas.add(v))
     r.condicoes.forEach((v) => v && condicoes.add(v))
     r.formas_acesso.forEach((v) => v && formasAcesso.add(v))
@@ -187,11 +218,12 @@ export function extrairOpcoesFiltros(
   const ordenar = (s: Set<string>) => Array.from(s).sort((a, b) => a.localeCompare(b, 'pt-BR'))
 
   return {
-    regioes: ['Sudeste', 'Nordeste', 'Sul', 'Centro-Oeste', 'Norte'].filter((r) => regioes.has(r)),
+    regioes: ORDEM_REGIOES.filter((r) => regioes.has(r)),
     ufs: ordenar(ufs),
     tecnicas: ordenar(tecnicas),
     condicoes: ordenar(condicoes),
     gestoes: ordenar(gestoes),
+    situacoes: ordenar(situacoes),
     formasAcesso: ordenar(formasAcesso),
     faixasEtarias: ordenar(faixasEtarias),
     atividades: ordenar(atividades),
@@ -218,6 +250,7 @@ export function listarPilulasAtivas(filtros: FiltrosGlobais): PilulaFiltro[] {
 
 export function contarFiltrosSecundarios(filtros: FiltrosGlobais): number {
   const secundarios: (keyof FiltrosGlobais)[] = [
+    'situacao',
     'formaAcesso',
     'faixaEtaria',
     'atividade',
@@ -225,6 +258,11 @@ export function contarFiltrosSecundarios(filtros: FiltrosGlobais): number {
     'profissao',
   ]
   return secundarios.filter((k) => Boolean(filtros[k])).length
+}
+
+function normalizarFiltroSimNao(val: string | null): FiltroSimNao {
+  if (val === 'Sim' || val === 'Não') return val
+  return ''
 }
 
 export function lerFiltrosDaUrl(): FiltrosGlobais {
@@ -237,7 +275,12 @@ export function lerFiltrosDaUrl(): FiltrosGlobais {
     string,
   ][]) {
     const val = params.get(paramName)
-    if (val) resultado[campo] = val
+    if (!val) continue
+    if (campo === 'membroNapen' || campo === 'ligadoIes') {
+      resultado[campo] = normalizarFiltroSimNao(val)
+    } else {
+      resultado[campo] = val
+    }
   }
 
   return resultado
