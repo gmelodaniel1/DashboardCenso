@@ -1,0 +1,757 @@
+{
+  "metadata": {
+    "atualizado_em": "2026-12-16T12:19:02-03:00",
+    "atualizado_em_legivel": "16/12/2026 12:19",
+    "fonte": "mock_respostas.csv",
+    "usando_mock": true,
+    "total_linhas_brutas": 24,
+    "total_servicos_validos": 18,
+    "total_servicos_mapa": 13,
+    "ufs_alcancadas": 16,
+    "regioes_alcancadas": 5
+  },
+  "registros_anonimizados": [
+    {
+      "id_anonimo": "srv_001",
+      "regiao": "Norte",
+      "uf": "AC",
+      "municipio": "Rio Branco",
+      "organizacao": "Serviço multidisciplinar de reabilitação",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Não",
+      "ano_adesao_napen": null,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica"
+      ],
+      "gestao": "Privada",
+      "situacao": "Em implantação",
+      "ano_inicio": 2025,
+      "proporcao_atendimentos": "Menos de 25%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)"
+      ],
+      "formas_acesso": [
+        "Particular"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS"
+      ],
+      "qtd_aplicadores": 2,
+      "qtd_equipamentos": 1,
+      "profissoes": [
+        "Fisioterapia"
+      ],
+      "condicoes": [
+        "AVC (Acidente Vascular Cerebral)",
+        "Lesão medular"
+      ]
+    },
+    {
+      "id_anonimo": "srv_002",
+      "regiao": "Norte",
+      "uf": "PA",
+      "municipio": "Belém",
+      "organizacao": "Laboratório ou grupo acadêmico",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2023,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Pesquisa científica",
+        "Extensão universitária"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2021,
+      "proporcao_atendimentos": "Mais de 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "Projetos de pesquisa (gratuito)",
+        "SUS"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS"
+      ],
+      "qtd_aplicadores": 6,
+      "qtd_equipamentos": 3,
+      "profissoes": [
+        "Fisioterapia",
+        "Biomedicina"
+      ],
+      "condicoes": [
+        "AVC (Acidente Vascular Cerebral)",
+        "Dor crônica"
+      ]
+    },
+    {
+      "id_anonimo": "srv_003",
+      "regiao": "Centro-Oeste",
+      "uf": "GO",
+      "municipio": "Goiânia",
+      "organizacao": "Clínica ou consultório especializado",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Não",
+      "ano_adesao_napen": null,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica"
+      ],
+      "gestao": "Privada",
+      "situacao": "Ativo",
+      "ano_inicio": 2023,
+      "proporcao_atendimentos": "Entre 25% e 50%",
+      "faixas_etarias": [
+        "Crianças (0 a 11 anos)",
+        "Adultos (18 a 59 anos)"
+      ],
+      "formas_acesso": [
+        "Particular"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "Estimulação elétrica periférica / funcional"
+      ],
+      "qtd_aplicadores": 4,
+      "qtd_equipamentos": 2,
+      "profissoes": [
+        "Fisioterapia",
+        "Fonoaudiologia"
+      ],
+      "condicoes": [
+        "Transtorno do Espectro Autista (TEA)",
+        "Paralisia cerebral"
+      ]
+    },
+    {
+      "id_anonimo": "srv_004",
+      "regiao": "Centro-Oeste",
+      "uf": "DF",
+      "municipio": "Brasília",
+      "organizacao": "Hospital universitário ou serviço ambulatorial",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2021,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Assistência clínica",
+        "Pesquisa científica",
+        "Ensino / Capacitação"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2019,
+      "proporcao_atendimentos": "Entre 50% e 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "SUS",
+        "Projetos de pesquisa (gratuito)"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "EMT / rTMS"
+      ],
+      "qtd_aplicadores": 7,
+      "qtd_equipamentos": 4,
+      "profissoes": [
+        "Medicina",
+        "Fisioterapia",
+        "Psicologia"
+      ],
+      "condicoes": [
+        "Depressão",
+        "AVC (Acidente Vascular Cerebral)",
+        "Declínio cognitivo / Demências"
+      ]
+    },
+    {
+      "id_anonimo": "srv_005",
+      "regiao": "Sul",
+      "uf": "SC",
+      "municipio": "Florianópolis",
+      "organizacao": "Laboratório ou grupo acadêmico",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Não",
+      "ano_adesao_napen": null,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Pesquisa científica"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2022,
+      "proporcao_atendimentos": "Entre 25% e 50%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)"
+      ],
+      "formas_acesso": [
+        "Projetos de pesquisa (gratuito)"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS"
+      ],
+      "qtd_aplicadores": 3,
+      "qtd_equipamentos": 2,
+      "profissoes": [
+        "Fisioterapia"
+      ],
+      "condicoes": [
+        "AVC (Acidente Vascular Cerebral)"
+      ]
+    },
+    {
+      "id_anonimo": "srv_006",
+      "regiao": "Sul",
+      "uf": "PR",
+      "municipio": "Curitiba",
+      "organizacao": "Hospital filantrópico / reabilitação",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2022,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Assistência clínica",
+        "Pesquisa científica"
+      ],
+      "gestao": "Filantrópica",
+      "situacao": "Ativo",
+      "ano_inicio": 2020,
+      "proporcao_atendimentos": "Entre 25% e 50%",
+      "faixas_etarias": [
+        "Crianças (0 a 11 anos)",
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "SUS",
+        "Filantrópico / Gratuito"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "Estimulação elétrica periférica / funcional"
+      ],
+      "qtd_aplicadores": 6,
+      "qtd_equipamentos": 3,
+      "profissoes": [
+        "Fisioterapia",
+        "Terapia Ocupacional"
+      ],
+      "condicoes": [
+        "Lesão medular",
+        "Traumatismo cranioencefálico (TCE)",
+        "AVC (Acidente Vascular Cerebral)"
+      ]
+    },
+    {
+      "id_anonimo": "srv_007",
+      "regiao": "Sul",
+      "uf": "RS",
+      "municipio": "Porto Alegre",
+      "organizacao": "Serviço multidisciplinar de reabilitação",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2021,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica",
+        "Ensino / Capacitação"
+      ],
+      "gestao": "Privada",
+      "situacao": "Ativo",
+      "ano_inicio": 2019,
+      "proporcao_atendimentos": "Entre 50% e 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "Particular",
+        "Convênio / Plano de saúde"
+      ],
+      "tecnicas": [
+        "EMT / rTMS",
+        "ETCC / tDCS"
+      ],
+      "qtd_aplicadores": 8,
+      "qtd_equipamentos": 5,
+      "profissoes": [
+        "Medicina",
+        "Fisioterapia",
+        "Psicologia"
+      ],
+      "condicoes": [
+        "Depressão",
+        "AVC (Acidente Vascular Cerebral)",
+        "Dor crônica"
+      ]
+    },
+    {
+      "id_anonimo": "srv_008",
+      "regiao": "Nordeste",
+      "uf": "PB",
+      "municipio": "João Pessoa",
+      "organizacao": "Clínica ou consultório especializado",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Não",
+      "ano_adesao_napen": null,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica"
+      ],
+      "gestao": "Privada",
+      "situacao": "Ativo",
+      "ano_inicio": 2024,
+      "proporcao_atendimentos": "Menos de 25%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)"
+      ],
+      "formas_acesso": [
+        "Particular"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS"
+      ],
+      "qtd_aplicadores": 2,
+      "qtd_equipamentos": 1,
+      "profissoes": [
+        "Psicologia"
+      ],
+      "condicoes": [
+        "Depressão",
+        "Transtornos de ansiedade"
+      ]
+    },
+    {
+      "id_anonimo": "srv_009",
+      "regiao": "Nordeste",
+      "uf": "RN",
+      "municipio": "Natal",
+      "organizacao": "Laboratório ou grupo acadêmico",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2019,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Pesquisa científica",
+        "Extensão universitária"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2017,
+      "proporcao_atendimentos": "Mais de 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "Projetos de pesquisa (gratuito)",
+        "SUS"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "ETCA / tACS"
+      ],
+      "qtd_aplicadores": 10,
+      "qtd_equipamentos": 5,
+      "profissoes": [
+        "Fisioterapia",
+        "Educação Física"
+      ],
+      "condicoes": [
+        "Dor crônica",
+        "Doença de Parkinson"
+      ]
+    },
+    {
+      "id_anonimo": "srv_010",
+      "regiao": "Nordeste",
+      "uf": "CE",
+      "municipio": "Fortaleza",
+      "organizacao": "Clínica ou consultório especializado",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2023,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica",
+        "Ensino / Capacitação"
+      ],
+      "gestao": "Privada",
+      "situacao": "Ativo",
+      "ano_inicio": 2021,
+      "proporcao_atendimentos": "Entre 50% e 75%",
+      "faixas_etarias": [
+        "Crianças (0 a 11 anos)",
+        "Adolescentes (12 a 17 anos)",
+        "Adultos (18 a 59 anos)"
+      ],
+      "formas_acesso": [
+        "Particular",
+        "Convênio / Plano de saúde"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "Estimulação elétrica periférica / funcional"
+      ],
+      "qtd_aplicadores": 5,
+      "qtd_equipamentos": 3,
+      "profissoes": [
+        "Fisioterapia",
+        "Fonoaudiologia"
+      ],
+      "condicoes": [
+        "Transtorno do Espectro Autista (TEA)",
+        "Paralisia cerebral",
+        "Afasia"
+      ]
+    },
+    {
+      "id_anonimo": "srv_011",
+      "regiao": "Nordeste",
+      "uf": "BA",
+      "municipio": "Salvador",
+      "organizacao": "Serviço multidisciplinar de reabilitação",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2020,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Assistência clínica",
+        "Pesquisa científica"
+      ],
+      "gestao": "Mista (público-privada)",
+      "situacao": "Ativo",
+      "ano_inicio": 2019,
+      "proporcao_atendimentos": "Entre 50% e 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "SUS",
+        "Particular"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "Estimulação transcutânea do nervo vago (tVNS)"
+      ],
+      "qtd_aplicadores": 6,
+      "qtd_equipamentos": 3,
+      "profissoes": [
+        "Fisioterapia",
+        "Medicina",
+        "Psicologia"
+      ],
+      "condicoes": [
+        "Dor crônica",
+        "Depressão",
+        "AVC (Acidente Vascular Cerebral)"
+      ]
+    },
+    {
+      "id_anonimo": "srv_012",
+      "regiao": "Nordeste",
+      "uf": "PE",
+      "municipio": "Recife",
+      "organizacao": "Laboratório ou grupo acadêmico",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2018,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Pesquisa científica",
+        "Assistência clínica",
+        "Ensino / Capacitação",
+        "Extensão universitária"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2015,
+      "proporcao_atendimentos": "Mais de 75%",
+      "faixas_etarias": [
+        "Crianças (0 a 11 anos)",
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "SUS",
+        "Projetos de pesquisa (gratuito)"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "EMT / rTMS",
+        "ETCA / tACS"
+      ],
+      "qtd_aplicadores": 15,
+      "qtd_equipamentos": 7,
+      "profissoes": [
+        "Fisioterapia",
+        "Fonoaudiologia",
+        "Terapia Ocupacional"
+      ],
+      "condicoes": [
+        "AVC (Acidente Vascular Cerebral)",
+        "Doença de Parkinson",
+        "Afasia"
+      ]
+    },
+    {
+      "id_anonimo": "srv_013",
+      "regiao": "Sudeste",
+      "uf": "SP",
+      "municipio": "Ribeirão Preto",
+      "organizacao": "Laboratório ou grupo acadêmico",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2022,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Pesquisa científica",
+        "Ensino / Capacitação"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2019,
+      "proporcao_atendimentos": "Mais de 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "Projetos de pesquisa (gratuito)"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "ETRA / tRNS"
+      ],
+      "qtd_aplicadores": 7,
+      "qtd_equipamentos": 3,
+      "profissoes": [
+        "Fisioterapia",
+        "Biomedicina",
+        "Psicologia"
+      ],
+      "condicoes": [
+        "AVC (Acidente Vascular Cerebral)",
+        "Declínio cognitivo / Demências"
+      ]
+    },
+    {
+      "id_anonimo": "srv_014",
+      "regiao": "Sudeste",
+      "uf": "ES",
+      "municipio": "Vitória",
+      "organizacao": "Clínica ou consultório especializado",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Não",
+      "ano_adesao_napen": null,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica"
+      ],
+      "gestao": "Privada",
+      "situacao": "Ativo",
+      "ano_inicio": 2023,
+      "proporcao_atendimentos": "Menos de 25%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)"
+      ],
+      "formas_acesso": [
+        "Particular",
+        "Convênio / Plano de saúde"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "Outra"
+      ],
+      "qtd_aplicadores": 2,
+      "qtd_equipamentos": 1,
+      "profissoes": [
+        "Fisioterapia",
+        "Outra"
+      ],
+      "condicoes": [
+        "Dor crônica",
+        "Outra"
+      ]
+    },
+    {
+      "id_anonimo": "srv_015",
+      "regiao": "Sudeste",
+      "uf": "RJ",
+      "municipio": "Rio de Janeiro",
+      "organizacao": "Clínica ou consultório especializado",
+      "respondeu_anterior": "Não",
+      "membro_napen": "Não",
+      "ano_adesao_napen": null,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica"
+      ],
+      "gestao": "Privada",
+      "situacao": "Ativo",
+      "ano_inicio": 2022,
+      "proporcao_atendimentos": "Mais de 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "Particular"
+      ],
+      "tecnicas": [
+        "EMT / rTMS",
+        "Estimulação transcutânea do nervo vago (tVNS)"
+      ],
+      "qtd_aplicadores": 4,
+      "qtd_equipamentos": 2,
+      "profissoes": [
+        "Medicina",
+        "Enfermagem"
+      ],
+      "condicoes": [
+        "Depressão",
+        "Zumbido",
+        "Dor crônica"
+      ]
+    },
+    {
+      "id_anonimo": "srv_016",
+      "regiao": "Sudeste",
+      "uf": "MG",
+      "municipio": "Belo Horizonte",
+      "organizacao": "Hospital universitário ou serviço ambulatorial",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2020,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Pesquisa científica",
+        "Assistência clínica",
+        "Extensão universitária"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2018,
+      "proporcao_atendimentos": "Entre 25% e 50%",
+      "faixas_etarias": [
+        "Crianças (0 a 11 anos)",
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "SUS",
+        "Projetos de pesquisa (gratuito)"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "Estimulação elétrica periférica / funcional"
+      ],
+      "qtd_aplicadores": 9,
+      "qtd_equipamentos": 4,
+      "profissoes": [
+        "Fisioterapia",
+        "Terapia Ocupacional"
+      ],
+      "condicoes": [
+        "AVC (Acidente Vascular Cerebral)",
+        "Paralisia cerebral",
+        "Doença de Parkinson"
+      ]
+    },
+    {
+      "id_anonimo": "srv_017",
+      "regiao": "Sudeste",
+      "uf": "SP",
+      "municipio": "Campinas",
+      "organizacao": "Clínica ou consultório especializado",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2021,
+      "ligado_ies": "Não",
+      "atividades": [
+        "Assistência clínica"
+      ],
+      "gestao": "Privada",
+      "situacao": "Ativo",
+      "ano_inicio": 2020,
+      "proporcao_atendimentos": "Entre 50% e 75%",
+      "faixas_etarias": [
+        "Adolescentes (12 a 17 anos)",
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "Particular",
+        "Convênio / Plano de saúde"
+      ],
+      "tecnicas": [
+        "EMT / rTMS",
+        "ETCC / tDCS"
+      ],
+      "qtd_aplicadores": 5,
+      "qtd_equipamentos": 3,
+      "profissoes": [
+        "Medicina",
+        "Psicologia",
+        "Fisioterapia"
+      ],
+      "condicoes": [
+        "Depressão",
+        "Transtornos de ansiedade",
+        "Dor crônica"
+      ]
+    },
+    {
+      "id_anonimo": "srv_018",
+      "regiao": "Sudeste",
+      "uf": "SP",
+      "municipio": "São Paulo",
+      "organizacao": "Laboratório ou grupo acadêmico",
+      "respondeu_anterior": "Sim",
+      "membro_napen": "Sim",
+      "ano_adesao_napen": 2019,
+      "ligado_ies": "Sim",
+      "atividades": [
+        "Pesquisa científica",
+        "Assistência clínica",
+        "Ensino / Capacitação"
+      ],
+      "gestao": "Pública",
+      "situacao": "Ativo",
+      "ano_inicio": 2016,
+      "proporcao_atendimentos": "Mais de 75%",
+      "faixas_etarias": [
+        "Adultos (18 a 59 anos)",
+        "Idosos (60 anos ou mais)"
+      ],
+      "formas_acesso": [
+        "SUS",
+        "Projetos de pesquisa (gratuito)"
+      ],
+      "tecnicas": [
+        "ETCC / tDCS",
+        "EMT / rTMS",
+        "ETCA / tACS"
+      ],
+      "qtd_aplicadores": 12,
+      "qtd_equipamentos": 6,
+      "profissoes": [
+        "Fisioterapia",
+        "Medicina",
+        "Fonoaudiologia"
+      ],
+      "condicoes": [
+        "AVC (Acidente Vascular Cerebral)",
+        "Dor crônica",
+        "Doença de Parkinson"
+      ]
+    }
+  ]
+}

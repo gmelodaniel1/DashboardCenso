@@ -1,0 +1,56 @@
+export interface MetadataCenso {
+  atualizado_em: string
+  atualizado_em_legivel: string
+  fonte: string
+  usando_mock: boolean
+  total_linhas_brutas: number
+  total_servicos_validos: number
+  total_servicos_mapa: number
+  ufs_alcancadas: number
+  regioes_alcancadas: number
+}
+
+export interface RegistroAnonimizado {
+  id_anonimo: string
+  regiao: string
+  uf: string
+  municipio: string
+  organizacao: string
+  respondeu_anterior: string
+  membro_napen: string
+  ano_adesao_napen: number | null
+  ligado_ies: string
+  atividades: string[]
+  gestao: string
+  situacao: string
+  ano_inicio: number | null
+  proporcao_atendimentos: string
+  faixas_etarias: string[]
+  formas_acesso: string[]
+  tecnicas: string[]
+  qtd_aplicadores: number
+  qtd_equipamentos: number
+  profissoes: string[]
+  condicoes: string[]
+}
+
+export interface DadosAgregados {
+  metadata: MetadataCenso
+  registros_anonimizados: RegistroAnonimizado[]
+}
+
+export interface KpisResumo {
+  totalServicos: number
+  ufsAlcancadas: number
+  regioesAlcancadas: number
+  totalEquipamentos: number
+  medianaEquipamentos: number
+  totalAplicadores: number
+  medianaAplicadores: number
+  totalMembrosNapen: number
+  percentualNapen: number
+  totalLigadosIes: number
+  percentualIes: number
+  tecnicaPredominante: string | null
+  percentualTecnicaPredominante: number
+}

@@ -6,6 +6,7 @@ interface HeaderInstitucionalProps {
   atualizadoEm?: string | null
   totalServicos?: number | null
   totalMapa?: number | null
+  usandoMock?: boolean
 }
 
 export function HeaderInstitucional({
@@ -13,6 +14,7 @@ export function HeaderInstitucional({
   atualizadoEm,
   totalServicos,
   totalMapa,
+  usandoMock = false,
 }: HeaderInstitucionalProps) {
   const [lgpdAberto, setLgpdAberto] = useState(false)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -89,6 +91,11 @@ export function HeaderInstitucional({
               <span className="font-mono-data hidden rounded bg-napen-teal-soft px-2 py-0.5 text-[11px] font-medium text-napen-teal sm:inline-block">
                 BRASIL
               </span>
+              {usandoMock && (
+                <span className="font-mono-data rounded bg-napen-plum-soft px-2 py-0.5 text-[11px] font-medium text-napen-plum">
+                  SIMULAÇÃO
+                </span>
+              )}
             </div>
             {!embedMode && (
               <p className="truncate text-xs text-ink-secondary sm:text-sm">
