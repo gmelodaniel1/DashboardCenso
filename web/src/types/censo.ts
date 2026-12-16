@@ -1,5 +1,16 @@
+import type { FeatureCollection, Geometry } from 'geojson'
+
 export type SimNao = 'Sim' | 'Não' | 'Não informado'
 export type FiltroSimNao = '' | 'Sim' | 'Não'
+
+export interface PropriedadesUfGeoJson {
+  codarea: string
+  sigla: string
+  nome: string
+  regiao: string
+}
+
+export type MalhaEstadosGeoJson = FeatureCollection<Geometry, PropriedadesUfGeoJson>
 
 export interface MetadataCenso {
   atualizado_em: string
@@ -81,8 +92,17 @@ export interface KpisResumo {
   percentualNapen: number
   totalLigadosIes: number
   percentualIes: number
-  tecnicaPredominante: string | null
-  percentualTecnicaPredominante: number
+}
+
+export interface MetricaUf {
+  uf: string
+  nome: string
+  regiao: string
+  totalServicos: number
+  percentual: number
+  totalEquipamentos: number
+  totalAplicadores: number
+  membrosNapen: number
 }
 
 export interface FiltrosGlobais {
@@ -91,12 +111,12 @@ export interface FiltrosGlobais {
   uf: string
   tecnica: string
   condicao: string
+  profissao: string
   gestao: string
-  situacao: string
-  membroNapen: FiltroSimNao
   formaAcesso: string
+  membroNapen: FiltroSimNao
+  situacao: string
   faixaEtaria: string
   atividade: string
   ligadoIes: FiltroSimNao
-  profissao: string
 }

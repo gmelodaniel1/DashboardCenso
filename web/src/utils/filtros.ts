@@ -1,4 +1,4 @@
-import { ORDEM_REGIOES } from '../constants/paleta'
+import { NOMES_UFS, ORDEM_REGIOES } from '../constants/paleta'
 import type {
   FiltrosGlobais,
   FiltroSimNao,
@@ -12,14 +12,14 @@ export const FILTROS_INICIAIS: FiltrosGlobais = {
   uf: '',
   tecnica: '',
   condicao: '',
+  profissao: '',
   gestao: '',
-  situacao: '',
-  membroNapen: '',
   formaAcesso: '',
+  membroNapen: '',
+  situacao: '',
   faixaEtaria: '',
   atividade: '',
   ligadoIes: '',
-  profissao: '',
 }
 
 const CHAVES_URL: Record<keyof FiltrosGlobais, string> = {
@@ -28,14 +28,14 @@ const CHAVES_URL: Record<keyof FiltrosGlobais, string> = {
   uf: 'uf',
   tecnica: 'tecnica',
   condicao: 'condicao',
+  profissao: 'profissao',
   gestao: 'gestao',
-  situacao: 'situacao',
-  membroNapen: 'napen',
   formaAcesso: 'acesso',
+  membroNapen: 'napen',
+  situacao: 'situacao',
   faixaEtaria: 'faixa',
   atividade: 'atividade',
   ligadoIes: 'ies',
-  profissao: 'profissao',
 }
 
 export const ROTULOS_FILTROS: Record<keyof FiltrosGlobais, string> = {
@@ -44,14 +44,14 @@ export const ROTULOS_FILTROS: Record<keyof FiltrosGlobais, string> = {
   uf: 'UF',
   tecnica: 'Técnica',
   condicao: 'Condição',
+  profissao: 'Profissão',
   gestao: 'Gestão',
-  situacao: 'Situação',
-  membroNapen: 'Rede NAPeN',
   formaAcesso: 'Acesso',
+  membroNapen: 'Rede NAPeN',
+  situacao: 'Situação',
   faixaEtaria: 'Faixa etária',
   atividade: 'Atividade',
   ligadoIes: 'Vínculo IES',
-  profissao: 'Profissão',
 }
 
 export function normalizarTextoBusca(valor: string): string {
@@ -101,6 +101,7 @@ function montarTextoPesquisavel(item: CamposFiltraveisComuns, extras: (string | 
       ...extras.filter(Boolean),
       item.municipio,
       item.uf,
+      NOMES_UFS[item.uf] ?? '',
       item.regiao,
       item.gestao,
       item.organizacao,
@@ -138,12 +139,6 @@ export function filtrarServicosMapa(
   })
 }
 
-/**
- * Avalia simultaneamente agregados e mapa respeitando a anonimização LGPD:
- * quando a busca textual encontra serviços pelo nome/sigla/IES no mapa mas não há
- * correspondência textual na base anonimizada, preserva os indicadores categóricos
- * e sinaliza `buscaSomenteMapa = true` em vez de zerar os KPIs e gráficos.
- */
 export function aplicarFiltrosComLGPD(
   registros: RegistroAnonimizado[],
   servicosMapa: ServicoMapa[],
@@ -172,62 +167,146 @@ export function aplicarFiltrosComLGPD(
   }
 }
 
-export interface OpcoesFiltros {
-  regioes: string[]
-  ufs: string[]
-  tecnicas: string[]
-  condicoes: string[]
-  gestoes: string[]
-  situacoes: string[]
-  formasAcesso: string[]
-  faixasEtarias: string[]
-  atividades: string[]
-  profissoes: string[]
+export interface OpcaoFaceta {
+  valor: string
+  rotulo: string
+  contagem: number
 }
 
-export function extrairOpcoesFiltros(
-  registros: RegistroAnonimizado[],
-  regiaoSelecionada: string,
-): OpcoesFiltros {
-  const regioes = new Set<string>()
-  const ufs = new Set<string>()
-  const tecnicas = new Set<string>()
-  const condicoes = new Set<string>()
-  const gestoes = new Set<string>()
-  const situacoes = new Set<string>()
-  const formasAcesso = new Set<string>()
-  const faixasEtarias = new Set<string>()
-  const atividades = new Set<string>()
-  const profissoes = new Set<string>()
+export interface FacetasSidebar {
+  regiao: OpcaoFaceta[]
+  uf: OpcaoFaceta[]
+  tecnica: OpcaoFaceta[]
+  condicao: OpcaoFaceta[]
+  profissao: OpcaoFaceta[]
+  gestao: OpcaoFaceta[]
+  formaAcesso: OpcaoFaceta[]
+  membroNapen: OpcaoFaceta[]
+  situacao: OpcaoFaceta[]
+}
 
-  for (const r of registros) {
-    if (r.regiao && r.regiao !== 'Não informada') regioes.add(r.regiao)
-    if (r.uf && r.uf !== 'NI' && (!regiaoSelecionada || r.regiao === regiaoSelecionada)) {
-      ufs.add(r.uf)
+/**
+ * Calcula facetas dinâmicas estilo IdeiaSUS Fiocruz:
+ * Para cada dimensão, aplica todos os DEMAIS filtros ativos (exceto a própria dimensão)
+ * para que o usuário veja em tempo real quantos serviços restam em cada opção (ex.: `ETCC / tDCS (17)`).
+ */
+export function calcularFacetasSidebar(
+  todosRegistros: RegistroAnonimizado[],
+  servicosMapa: ServicoMapa[],
+  filtrosAtuais: FiltrosGlobais,
+): FacetasSidebar {
+  // Se a busca atual foi só por nome de serviço no mapa, ignora o termo textual ao contar facetas agregadas
+  const { buscaSomenteMapa } = aplicarFiltrosComLGPD(todosRegistros, servicosMapa, filtrosAtuais)
+  const baseFiltros = buscaSomenteMapa ? { ...filtrosAtuais, busca: '' } : filtrosAtuais
+
+  const contarSimples = (
+    campo: keyof FiltrosGlobais,
+    universo: string[],
+    extrator: (r: RegistroAnonimizado) => string,
+    formatarRotulo?: (v: string) => string,
+    manterOrdemUniverso = false,
+  ): OpcaoFaceta[] => {
+    const recorte = filtrarRegistrosAgregados(todosRegistros, {
+      ...baseFiltros,
+      [campo]: '',
+      ...(campo === 'regiao' ? { uf: '' } : {}),
+    })
+    const contagens = new Map<string, number>()
+    for (const u of universo) contagens.set(u, 0)
+    for (const r of recorte) {
+      const val = extrator(r)
+      if (val && contagens.has(val)) {
+        contagens.set(val, (contagens.get(val) ?? 0) + 1)
+      }
     }
-    if (r.gestao && r.gestao !== 'Não informada') gestoes.add(r.gestao)
-    if (r.situacao && r.situacao !== 'Não informada') situacoes.add(r.situacao)
-    r.tecnicas.forEach((v) => v && tecnicas.add(v))
-    r.condicoes.forEach((v) => v && condicoes.add(v))
-    r.formas_acesso.forEach((v) => v && formasAcesso.add(v))
-    r.faixas_etarias.forEach((v) => v && faixasEtarias.add(v))
-    r.atividades.forEach((v) => v && atividades.add(v))
-    r.profissoes.forEach((v) => v && profissoes.add(v))
+
+    const itens = Array.from(contagens.entries()).map(([valor, contagem]) => ({
+      valor,
+      rotulo: formatarRotulo ? formatarRotulo(valor) : valor,
+      contagem,
+    }))
+
+    if (manterOrdemUniverso) return itens
+
+    const valorSelecionado = filtrosAtuais[campo]
+    return itens.sort((a, b) => {
+      if (a.valor === valorSelecionado) return -1
+      if (b.valor === valorSelecionado) return 1
+      return b.contagem - a.contagem || a.rotulo.localeCompare(b.rotulo, 'pt-BR')
+    })
   }
 
-  const ordenar = (s: Set<string>) => Array.from(s).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const contarMultivalorado = (
+    campo: keyof FiltrosGlobais,
+    universo: string[],
+    extrator: (r: RegistroAnonimizado) => string[],
+  ): OpcaoFaceta[] => {
+    const recorte = filtrarRegistrosAgregados(todosRegistros, {
+      ...baseFiltros,
+      [campo]: '',
+    })
+    const contagens = new Map<string, number>()
+    for (const u of universo) contagens.set(u, 0)
+    for (const r of recorte) {
+      for (const val of new Set(extrator(r))) {
+        if (val && contagens.has(val)) {
+          contagens.set(val, (contagens.get(val) ?? 0) + 1)
+        }
+      }
+    }
+
+    const valorSelecionado = filtrosAtuais[campo]
+    return Array.from(contagens.entries())
+      .map(([valor, contagem]) => ({ valor, rotulo: valor, contagem }))
+      .sort((a, b) => {
+        if (a.valor === valorSelecionado) return -1
+        if (b.valor === valorSelecionado) return 1
+        return b.contagem - a.contagem || a.rotulo.localeCompare(b.rotulo, 'pt-BR')
+      })
+  }
+
+  // Universos existentes na base total
+  const ufsSet = new Set<string>()
+  const tecnicasSet = new Set<string>()
+  const condicoesSet = new Set<string>()
+  const profissoesSet = new Set<string>()
+  const gestoesSet = new Set<string>()
+  const acessosSet = new Set<string>()
+  const situacoesSet = new Set<string>()
+
+  for (const r of todosRegistros) {
+    if (r.uf && r.uf !== 'NI' && (!filtrosAtuais.regiao || r.regiao === filtrosAtuais.regiao)) {
+      ufsSet.add(r.uf)
+    }
+    if (r.gestao && r.gestao !== 'Não informada') gestoesSet.add(r.gestao)
+    if (r.situacao && r.situacao !== 'Não informada') situacoesSet.add(r.situacao)
+    r.tecnicas.forEach((v) => v && tecnicasSet.add(v))
+    r.condicoes.forEach((v) => v && condicoesSet.add(v))
+    r.profissoes.forEach((v) => v && profissoesSet.add(v))
+    r.formas_acesso.forEach((v) => v && acessosSet.add(v))
+  }
 
   return {
-    regioes: ORDEM_REGIOES.filter((r) => regioes.has(r)),
-    ufs: ordenar(ufs),
-    tecnicas: ordenar(tecnicas),
-    condicoes: ordenar(condicoes),
-    gestoes: ordenar(gestoes),
-    situacoes: ordenar(situacoes),
-    formasAcesso: ordenar(formasAcesso),
-    faixasEtarias: ordenar(faixasEtarias),
-    atividades: ordenar(atividades),
-    profissoes: ordenar(profissoes),
+    regiao: contarSimples('regiao', [...ORDEM_REGIOES], (r) => r.regiao, undefined, true),
+    uf: contarSimples(
+      'uf',
+      Array.from(ufsSet),
+      (r) => r.uf,
+      (sigla) => `${sigla} — ${NOMES_UFS[sigla] ?? sigla}`,
+    ),
+    tecnica: contarMultivalorado('tecnica', Array.from(tecnicasSet), (r) => r.tecnicas),
+    condicao: contarMultivalorado('condicao', Array.from(condicoesSet), (r) => r.condicoes),
+    profissao: contarMultivalorado('profissao', Array.from(profissoesSet), (r) => r.profissoes),
+    gestao: contarSimples('gestao', Array.from(gestoesSet), (r) => r.gestao),
+    formaAcesso: contarMultivalorado('formaAcesso', Array.from(acessosSet), (r) => r.formas_acesso),
+    membroNapen: contarSimples(
+      'membroNapen',
+      ['Sim', 'Não'],
+      (r) => r.membro_napen,
+      (v) => (v === 'Sim' ? 'Membro da Rede NAPeN' : 'Não membro'),
+      true,
+    ),
+    situacao: contarSimples('situacao', Array.from(situacoesSet), (r) => r.situacao),
   }
 }
 
@@ -246,18 +325,6 @@ export function listarPilulasAtivas(filtros: FiltrosGlobais): PilulaFiltro[] {
       rotulo: ROTULOS_FILTROS[k],
       valor: filtros[k].trim(),
     }))
-}
-
-export function contarFiltrosSecundarios(filtros: FiltrosGlobais): number {
-  const secundarios: (keyof FiltrosGlobais)[] = [
-    'situacao',
-    'formaAcesso',
-    'faixaEtaria',
-    'atividade',
-    'ligadoIes',
-    'profissao',
-  ]
-  return secundarios.filter((k) => Boolean(filtros[k])).length
 }
 
 function normalizarFiltroSimNao(val: string | null): FiltroSimNao {
@@ -303,58 +370,4 @@ export function sincronizarFiltrosNaUrl(filtros: FiltrosGlobais): void {
   }
 
   window.history.replaceState(null, '', url.toString())
-}
-
-export interface SugestaoContextual {
-  id: string
-  rotulo: string
-  campo: keyof FiltrosGlobais
-  valor: string
-}
-
-export function gerarSugestoesContextuais(
-  filtros: FiltrosGlobais,
-  registrosTotais: RegistroAnonimizado[],
-): SugestaoContextual[] {
-  const sugestoes: SugestaoContextual[] = []
-
-  const temSus = registrosTotais.some((r) => r.formas_acesso.includes('SUS'))
-  if (temSus && filtros.formaAcesso !== 'SUS') {
-    sugestoes.push({
-      id: 'sus',
-      rotulo: 'Acesso via SUS',
-      campo: 'formaAcesso',
-      valor: 'SUS',
-    })
-  }
-
-  if (filtros.membroNapen !== 'Sim') {
-    sugestoes.push({
-      id: 'napen',
-      rotulo: 'Membros Rede NAPeN',
-      campo: 'membroNapen',
-      valor: 'Sim',
-    })
-  }
-
-  if (filtros.ligadoIes !== 'Sim') {
-    sugestoes.push({
-      id: 'ies',
-      rotulo: 'Ligados a IES / Pesquisa',
-      campo: 'ligadoIes',
-      valor: 'Sim',
-    })
-  }
-
-  const temEmt = registrosTotais.some((r) => r.tecnicas.includes('EMT / rTMS'))
-  if (temEmt && filtros.tecnica !== 'EMT / rTMS' && sugestoes.length < 3) {
-    sugestoes.push({
-      id: 'emt',
-      rotulo: 'Serviços com EMT / rTMS',
-      campo: 'tecnica',
-      valor: 'EMT / rTMS',
-    })
-  }
-
-  return sugestoes.slice(0, 3)
 }

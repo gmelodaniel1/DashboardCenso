@@ -1,5 +1,5 @@
-import { ORDEM_REGIOES } from '../constants/paleta'
-import type { KpisResumo, RegistroAnonimizado } from '../types/censo'
+import { NOMES_UFS, ORDEM_REGIOES } from '../constants/paleta'
+import type { KpisResumo, MetricaUf, RegistroAnonimizado } from '../types/censo'
 
 export function calcularMediana(valores: number[]): number {
   if (valores.length === 0) return 0
@@ -30,8 +30,6 @@ export function calcularKpis(registros: RegistroAnonimizado[]): KpisResumo {
       percentualNapen: 0,
       totalLigadosIes: 0,
       percentualIes: 0,
-      tecnicaPredominante: null,
-      percentualTecnicaPredominante: 0,
     }
   }
 
@@ -39,7 +37,6 @@ export function calcularKpis(registros: RegistroAnonimizado[]): KpisResumo {
   const regioes = new Set<string>()
   const listaEquipamentos: number[] = []
   const listaAplicadores: number[] = []
-  const contagemTecnicas = new Map<string, number>()
 
   let totalEquipamentos = 0
   let totalAplicadores = 0
@@ -59,21 +56,6 @@ export function calcularKpis(registros: RegistroAnonimizado[]): KpisResumo {
 
     if (reg.membro_napen === 'Sim') totalMembrosNapen += 1
     if (reg.ligado_ies === 'Sim') totalLigadosIes += 1
-
-    for (const tecnica of reg.tecnicas) {
-      if (tecnica && tecnica !== 'Outra') {
-        contagemTecnicas.set(tecnica, (contagemTecnicas.get(tecnica) ?? 0) + 1)
-      }
-    }
-  }
-
-  let tecnicaPredominante: string | null = null
-  let maiorFreq = 0
-  for (const [tecnica, freq] of contagemTecnicas.entries()) {
-    if (freq > maiorFreq) {
-      maiorFreq = freq
-      tecnicaPredominante = tecnica
-    }
   }
 
   return {
@@ -88,32 +70,46 @@ export function calcularKpis(registros: RegistroAnonimizado[]): KpisResumo {
     percentualNapen: Math.round((totalMembrosNapen / totalServicos) * 100),
     totalLigadosIes,
     percentualIes: Math.round((totalLigadosIes / totalServicos) * 100),
-    tecnicaPredominante,
-    percentualTecnicaPredominante:
-      maiorFreq > 0 ? Math.round((maiorFreq / totalServicos) * 100) : 0,
   }
 }
 
-export function gerarFraseSintese(kpis: KpisResumo, totalMapa?: number | null): string {
-  if (kpis.totalServicos === 0) {
-    return 'Nenhum serviço encontrado para os critérios selecionados.'
+export function calcularMetricasPorUf(
+  registros: RegistroAnonimizado[],
+): Record<string, MetricaUf> {
+  const totalGeral = registros.length
+  const resultado: Record<string, MetricaUf> = {}
+
+  for (const [sigla, nome] of Object.entries(NOMES_UFS)) {
+    resultado[sigla] = {
+      uf: sigla,
+      nome,
+      regiao: '',
+      totalServicos: 0,
+      percentual: 0,
+      totalEquipamentos: 0,
+      totalAplicadores: 0,
+      membrosNapen: 0,
+    }
   }
 
-  const partes: string[] = [
-    `${formatarNumero(kpis.totalServicos)} ${kpis.totalServicos === 1 ? 'serviço mapeado' : 'serviços mapeados'} em ${kpis.ufsAlcancadas} ${kpis.ufsAlcancadas === 1 ? 'estado' : 'estados'} (${kpis.regioesAlcancadas} de 5 regiões)`,
-  ]
-
-  if (kpis.tecnicaPredominante) {
-    partes.push(`${kpis.percentualTecnicaPredominante}% utilizam ${kpis.tecnicaPredominante}`)
+  for (const reg of registros) {
+    const uf = reg.uf
+    if (!uf || !resultado[uf]) continue
+    const alvo = resultado[uf]
+    alvo.regiao = reg.regiao
+    alvo.totalServicos += 1
+    alvo.totalEquipamentos += Math.max(0, Number(reg.qtd_equipamentos) || 0)
+    alvo.totalAplicadores += Math.max(0, Number(reg.qtd_aplicadores) || 0)
+    if (reg.membro_napen === 'Sim') alvo.membrosNapen += 1
   }
 
-  partes.push(`${kpis.percentualIes}% vinculados a instituições de ensino ou pesquisa`)
-
-  if (typeof totalMapa === 'number') {
-    partes.push(`${formatarNumero(totalMapa)} com autorização para o mapa público`)
+  if (totalGeral > 0) {
+    for (const item of Object.values(resultado)) {
+      item.percentual = Math.round((item.totalServicos / totalGeral) * 100)
+    }
   }
 
-  return `${partes.join(' · ')}.`
+  return resultado
 }
 
 export interface ItemCobertura {
@@ -122,57 +118,58 @@ export interface ItemCobertura {
   subtitulo?: string
   total: number
   percentual: number
+  equipamentos: number
+  aplicadores: number
   membrosNapen: number
 }
 
 export function agruparPorRegiao(registros: RegistroAnonimizado[]): ItemCobertura[] {
   const totalGeral = registros.length
-  const mapa = new Map<string, { total: number; membros: number }>()
+  const mapa = new Map<
+    string,
+    { total: number; membros: number; equipamentos: number; aplicadores: number }
+  >()
 
   for (const reg of ORDEM_REGIOES) {
-    mapa.set(reg, { total: 0, membros: 0 })
+    mapa.set(reg, { total: 0, membros: 0, equipamentos: 0, aplicadores: 0 })
   }
 
   for (const item of registros) {
     const regiao = item.regiao || 'Não informada'
-    const atual = mapa.get(regiao) ?? { total: 0, membros: 0 }
+    const atual = mapa.get(regiao) ?? { total: 0, membros: 0, equipamentos: 0, aplicadores: 0 }
     atual.total += 1
+    atual.equipamentos += Math.max(0, Number(item.qtd_equipamentos) || 0)
+    atual.aplicadores += Math.max(0, Number(item.qtd_aplicadores) || 0)
     if (item.membro_napen === 'Sim') atual.membros += 1
     mapa.set(regiao, atual)
   }
 
   return Array.from(mapa.entries())
-    .filter(([, dados]) => dados.total > 0 || totalGeral > 0)
     .map(([regiao, dados]) => ({
       chave: regiao,
       rotulo: regiao,
       total: dados.total,
       percentual: totalGeral > 0 ? Math.round((dados.total / totalGeral) * 100) : 0,
+      equipamentos: dados.equipamentos,
+      aplicadores: dados.aplicadores,
       membrosNapen: dados.membros,
     }))
     .sort((a, b) => b.total - a.total || a.rotulo.localeCompare(b.rotulo, 'pt-BR'))
 }
 
 export function agruparPorUf(registros: RegistroAnonimizado[]): ItemCobertura[] {
-  const totalGeral = registros.length
-  const mapa = new Map<string, { regiao: string; total: number; membros: number }>()
-
-  for (const item of registros) {
-    const uf = item.uf || 'NI'
-    const atual = mapa.get(uf) ?? { regiao: item.regiao, total: 0, membros: 0 }
-    atual.total += 1
-    if (item.membro_napen === 'Sim') atual.membros += 1
-    mapa.set(uf, atual)
-  }
-
-  return Array.from(mapa.entries())
-    .map(([uf, dados]) => ({
-      chave: uf,
-      rotulo: uf,
-      subtitulo: dados.regiao,
-      total: dados.total,
-      percentual: totalGeral > 0 ? Math.round((dados.total / totalGeral) * 100) : 0,
-      membrosNapen: dados.membros,
+  const metricas = calcularMetricasPorUf(registros)
+  return Object.values(metricas)
+    .filter((m) => m.totalServicos > 0)
+    .map((m) => ({
+      chave: m.uf,
+      rotulo: m.uf,
+      subtitulo: m.nome,
+      total: m.totalServicos,
+      percentual: m.percentual,
+      equipamentos: m.totalEquipamentos,
+      aplicadores: m.totalAplicadores,
+      membrosNapen: m.membrosNapen,
     }))
     .sort((a, b) => b.total - a.total || a.rotulo.localeCompare(b.rotulo, 'pt-BR'))
 }

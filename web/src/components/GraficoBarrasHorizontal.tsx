@@ -3,24 +3,21 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
-import { PALETA_NAPEN } from '../constants/paleta'
+import { PALETA_COCKPIT } from '../constants/paleta'
 import type { ItemFrequencia } from '../utils/agregacoes'
 import { EstadoVazioAnalitico } from './EstadoVazioAnalitico'
 
 interface GraficoBarrasHorizontalProps {
   dados: ItemFrequencia[]
   valorAtivo: string
-  corBase: string
-  alturaPx: number
-  larguraEixoY: number
-  maxCaracteresRotulo: number
-  tamanhoBarra?: number
-  tamanhoFonteEixoY?: number
+  corBase?: string
+  larguraEixoY?: number
   onSelecionarItem: (nome: string) => void
   onLimparFiltros: () => void
 }
@@ -29,7 +26,7 @@ interface TooltipPayloadItem {
   payload: ItemFrequencia
 }
 
-function TooltipFrequencia({
+function TooltipEditorial({
   active,
   payload,
 }: {
@@ -39,30 +36,86 @@ function TooltipFrequencia({
   if (!active || !payload || payload.length === 0) return null
   const item = payload[0].payload
   return (
-    <div className="rounded-lg border border-border-subtle bg-surface-card px-3 py-2 shadow-[0_2px_8px_rgba(40,49,93,0.08)]">
-      <p className="text-xs font-semibold text-napen-navy">{item.nome}</p>
-      <p className="font-mono-data mt-1 text-xs text-ink-secondary">
-        <strong className="font-semibold text-napen-teal">{item.total}</strong>{' '}
-        {item.total === 1 ? 'serviço' : 'serviços'} ({item.percentual}% dos serviços no recorte)
+    <div className="rounded-md border border-border-line bg-surface px-3 py-2 shadow-[0_2px_6px_rgba(15,23,42,0.06)]">
+      <p className="max-w-[260px] text-xs font-semibold leading-snug text-ink-primary">
+        {item.nome}
+      </p>
+      <p className="tabular-nums-data mt-1 text-xs text-ink-secondary">
+        <strong className="font-semibold text-teal-primary">{item.total}</strong>{' '}
+        {item.total === 1 ? 'serviço' : 'serviços'} ({item.percentual}% do recorte)
       </p>
     </div>
   )
 }
 
-export function abreviarRotulo(texto: string, max = 26): string {
-  if (texto.length <= max) return texto
-  return `${texto.slice(0, max - 1)}…`
+/**
+ * Quebra um rótulo longo em múltiplas linhas respeitando limites de palavra,
+ * NUNCA truncando o texto com reticências (...).
+ */
+export function quebrarRotuloSemTruncar(texto: string, maxPorLinha = 26): string[] {
+  const limpo = texto.trim()
+  if (limpo.length <= maxPorLinha) return [limpo]
+
+  const palavras = limpo.split(/\s+/)
+  const linhas: string[] = []
+  let linhaAtual = ''
+
+  for (const palavra of palavras) {
+    if (!linhaAtual) {
+      linhaAtual = palavra
+      continue
+    }
+    if (`${linhaAtual} ${palavra}`.length <= maxPorLinha) {
+      linhaAtual = `${linhaAtual} ${palavra}`
+    } else {
+      linhas.push(linhaAtual)
+      linhaAtual = palavra
+    }
+  }
+  if (linhaAtual) {
+    linhas.push(linhaAtual)
+  }
+
+  return linhas
+}
+
+interface CustomTickProps {
+  x?: number
+  y?: number
+  payload?: { value: string }
+}
+
+function TickMultilinhaEixoY({ x = 0, y = 0, payload }: CustomTickProps) {
+  const valor = payload?.value ?? ''
+  const linhas = quebrarRotuloSemTruncar(valor, 26)
+  const alturaLinha = 13
+  const deslocamentoInicial = -((linhas.length - 1) * alturaLinha) / 2 + 4
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text
+        x={-8}
+        y={0}
+        textAnchor="end"
+        fill={PALETA_COCKPIT.inkPrimary}
+        fontSize={11.5}
+        fontWeight={500}
+      >
+        {linhas.map((linha, idx) => (
+          <tspan key={idx} x={-8} dy={idx === 0 ? deslocamentoInicial : alturaLinha}>
+            {linha}
+          </tspan>
+        ))}
+      </text>
+    </g>
+  )
 }
 
 export function GraficoBarrasHorizontal({
   dados,
   valorAtivo,
-  corBase,
-  alturaPx,
-  larguraEixoY,
-  maxCaracteresRotulo,
-  tamanhoBarra = 22,
-  tamanhoFonteEixoY = 11.5,
+  corBase = PALETA_COCKPIT.teal,
+  larguraEixoY = 200,
   onSelecionarItem,
   onLimparFiltros,
 }: GraficoBarrasHorizontalProps) {
@@ -70,43 +123,46 @@ export function GraficoBarrasHorizontal({
     return <EstadoVazioAnalitico onLimparFiltros={onLimparFiltros} />
   }
 
+  // Altura generosa por item para acomodar rótulos de 2–3 linhas sem colisão vertical
+  const alturaPx = Math.max(220, dados.length * 44 + 24)
+
   return (
     <div style={{ height: `${alturaPx}px` }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={dados}
           layout="vertical"
-          margin={{ top: 4, right: 22, left: 4, bottom: 4 }}
+          margin={{ top: 6, right: 36, left: 4, bottom: 6 }}
         >
-          <CartesianGrid stroke={PALETA_NAPEN.surfaceSecondary} horizontal={false} />
+          <CartesianGrid stroke="#F1F5F9" horizontal={false} />
           <XAxis
             type="number"
             allowDecimals={false}
             tick={{
-              fill: PALETA_NAPEN.inkMuted,
+              fill: PALETA_COCKPIT.inkMuted,
               fontSize: 11,
               fontFamily: 'JetBrains Mono, monospace',
             }}
-            axisLine={{ stroke: PALETA_NAPEN.borderSubtle }}
+            axisLine={{ stroke: PALETA_COCKPIT.border }}
             tickLine={false}
           />
           <YAxis
             type="category"
             dataKey="nome"
             width={larguraEixoY}
-            tickFormatter={(val: string) => abreviarRotulo(val, maxCaracteresRotulo)}
-            tick={{ fill: PALETA_NAPEN.navy, fontSize: tamanhoFonteEixoY, fontWeight: 500 }}
-            axisLine={false}
+            interval={0}
+            tick={<TickMultilinhaEixoY />}
+            axisLine={{ stroke: PALETA_COCKPIT.border }}
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: PALETA_NAPEN.surfaceTertiary, opacity: 0.7 }}
-            content={<TooltipFrequencia />}
+            cursor={{ fill: '#F8FAFC' }}
+            content={<TooltipEditorial />}
           />
           <Bar
             dataKey="total"
-            radius={[0, 4, 4, 0]}
-            maxBarSize={tamanhoBarra}
+            radius={[0, 3, 3, 0]}
+            maxBarSize={20}
             onClick={(entry) => {
               if (entry && typeof entry.nome === 'string') {
                 onSelecionarItem(entry.nome)
@@ -118,12 +174,22 @@ export function GraficoBarrasHorizontal({
               const selecionada = valorAtivo === item.nome
               const temOutra = Boolean(valorAtivo && !selecionada)
               const cor = selecionada
-                ? PALETA_NAPEN.plum
+                ? PALETA_COCKPIT.petrol
                 : temOutra
-                  ? PALETA_NAPEN.mutedBar
+                  ? PALETA_COCKPIT.inactiveBar
                   : corBase
               return <Cell key={item.nome} fill={cor} />
             })}
+            <LabelList
+              dataKey="total"
+              position="right"
+              style={{
+                fill: PALETA_COCKPIT.inkSecondary,
+                fontSize: 11,
+                fontFamily: 'JetBrains Mono, monospace',
+                fontWeight: 500,
+              }}
+            />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
