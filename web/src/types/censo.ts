@@ -39,6 +39,35 @@ export interface DadosAgregados {
   registros_anonimizados: RegistroAnonimizado[]
 }
 
+export interface ServicoMapa {
+  id_mapa: string
+  nome_servico: string
+  sigla: string | null
+  organizacao: string
+  membro_napen: string
+  ligado_ies: string
+  nome_ies: string | null
+  regiao: string
+  uf: string
+  municipio: string
+  endereco: string | null
+  cep: string | null
+  lat: number
+  lng: number
+  atividades: string[]
+  gestao: string
+  situacao: string
+  faixas_etarias: string[]
+  formas_acesso: string[]
+  tecnicas: string[]
+  profissoes: string[]
+  condicoes: string[]
+  site: string | null
+  instagram: string | null
+  telefone: string | null
+  email_publico: string | null
+}
+
 export interface KpisResumo {
   totalServicos: number
   ufsAlcancadas: number

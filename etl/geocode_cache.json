@@ -1,0 +1,67 @@
+{
+  "cep:05403000": {
+    "lat": -23.5505,
+    "lng": -46.6333,
+    "origem": "centroide_offline"
+  },
+  "cep:13025002": {
+    "lat": -22.9056,
+    "lng": -47.0608,
+    "origem": "centroide_offline"
+  },
+  "cep:22640100": {
+    "lat": -22.9068,
+    "lng": -43.1729,
+    "origem": "centroide_offline"
+  },
+  "cep:30130100": {
+    "lat": -19.9167,
+    "lng": -43.9345,
+    "origem": "centroide_offline"
+  },
+  "cep:40110100": {
+    "lat": -12.9714,
+    "lng": -38.5014,
+    "origem": "centroide_offline"
+  },
+  "cep:50670901": {
+    "lat": -8.0476,
+    "lng": -34.877,
+    "origem": "centroide_offline"
+  },
+  "cep:59078970": {
+    "lat": -5.7945,
+    "lng": -35.211,
+    "origem": "centroide_offline"
+  },
+  "cep:60150161": {
+    "lat": -3.7319,
+    "lng": -38.5267,
+    "origem": "centroide_offline"
+  },
+  "cep:66075110": {
+    "lat": -1.4558,
+    "lng": -48.5044,
+    "origem": "centroide_offline"
+  },
+  "cep:70840901": {
+    "lat": -15.7939,
+    "lng": -47.8828,
+    "origem": "centroide_offline"
+  },
+  "cep:74223060": {
+    "lat": -16.6869,
+    "lng": -49.2648,
+    "origem": "centroide_offline"
+  },
+  "cep:80060900": {
+    "lat": -25.4284,
+    "lng": -49.2733,
+    "origem": "centroide_offline"
+  },
+  "cep:90619900": {
+    "lat": -30.0346,
+    "lng": -51.2177,
+    "origem": "centroide_offline"
+  }
+}

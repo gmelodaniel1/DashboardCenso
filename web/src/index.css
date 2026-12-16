@@ -158,3 +158,70 @@
     animation: none;
   }
 }
+
+/* Isolamento de stacking context e tema Zero Interface para o Leaflet */
+.mapa-isolado {
+  isolation: isolate;
+  position: relative;
+  z-index: var(--z-base);
+}
+
+.mapa-isolado .leaflet-container {
+  background-color: #f3f4f6;
+  font-family: var(--font-sans);
+}
+
+.mapa-isolado .leaflet-control-zoom {
+  border: 1px solid var(--color-border-subtle) !important;
+  border-radius: var(--radius-base) !important;
+  box-shadow: 0 2px 8px rgba(40, 49, 93, 0.08) !important;
+  overflow: hidden;
+}
+
+.mapa-isolado .leaflet-control-zoom a {
+  background-color: #fafafa !important;
+  color: var(--color-napen-navy) !important;
+  border-color: var(--color-border-subtle) !important;
+  width: 30px !important;
+  height: 30px !important;
+  line-height: 28px !important;
+  font-weight: 600 !important;
+}
+
+.mapa-isolado .leaflet-control-zoom a:hover {
+  background-color: var(--color-surface-secondary) !important;
+  color: var(--color-napen-teal) !important;
+}
+
+.mapa-isolado .leaflet-popup-content-wrapper {
+  background-color: #ffffff;
+  color: var(--color-ink-primary);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-base);
+  box-shadow: 0 2px 8px rgba(40, 49, 93, 0.08);
+  padding: 0;
+}
+
+.mapa-isolado .leaflet-popup-content {
+  margin: 12px 14px;
+  min-width: 210px;
+}
+
+.mapa-isolado .leaflet-popup-tip {
+  background-color: #ffffff;
+  box-shadow: none;
+  border: 1px solid var(--color-border-subtle);
+}
+
+.mapa-isolado .leaflet-control-attribution {
+  background-color: rgba(250, 250, 250, 0.88) !important;
+  color: var(--color-ink-muted) !important;
+  font-size: 10px !important;
+}
+
+.napen-cluster-icon,
+.napen-pin-icon {
+  background: transparent;
+  border: none;
+}
+

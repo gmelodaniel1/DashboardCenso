@@ -1,4 +1,4 @@
-"""Suíte de testes automatizados do ETL e conformidade LGPD do III Censo NAPeN."""
+"""Suíte de testes automatizados do ETL, geocodificação e conformidade LGPD do III Censo NAPeN."""
 
 from __future__ import annotations
 
@@ -14,9 +14,11 @@ ROOT_DIR = ETL_DIR.parent
 if str(ETL_DIR) not in sys.path:
     sys.path.insert(0, str(ETL_DIR))
 
+from geocoding import GeocodificadorCenso, desempilhar_coordenadas
 from processar_censo import executar_pipeline, preparar_dataframe_censo
 from schema_censo import (
     ALLOWLIST_AGREGADOS,
+    ALLOWLIST_MAPA,
     CAMPOS_IDENTIFICAVEIS_APENAS_MAPA,
     CAMPOS_PROIBIDOS_PUBLICOS,
     COLUNAS_ORIGINAIS,
@@ -38,23 +40,23 @@ def test_paridade_65_colunas_com_csv_real_e_mock() -> None:
 
 
 def test_filtro_consentimento_e_deduplicacao_mais_recente(tmp_path: Path) -> None:
-    payload = executar_pipeline(
+    payload, servicos_mapa = executar_pipeline(
         caminho_entrada=ROOT_DIR / "data" / "mock_respostas.csv",
         diretorio_saida=tmp_path,
+        offline=True,
+        cache_path=tmp_path / "geocode_cache.json",
     )
     meta = payload["metadata"]
     registros = payload["registros_anonimizados"]
 
-    # 24 linhas - 3 sem consentimento - 3 duplicatas = 18 serviços válidos
     assert meta["total_linhas_brutas"] == 24
     assert meta["total_servicos_validos"] == 18
     assert meta["total_servicos_mapa"] == 13
     assert len(registros) == 18
+    assert len(servicos_mapa) == 13
 
-    # Garante que nenhuma linha com consentimento != Sim (qtd_equipamentos == 500) entrou
     assert all(r["qtd_equipamentos"] < 100 for r in registros)
 
-    # Garante deduplicação por CNPJ (LNRM-USP ficou com a resposta mais recente: 6 equip., não 99)
     sp_publico_sp = [
         r for r in registros if r["uf"] == "SP" and r["municipio"] == "São Paulo"
     ]
@@ -62,7 +64,6 @@ def test_filtro_consentimento_e_deduplicacao_mais_recente(tmp_path: Path) -> Non
     assert sp_publico_sp[0]["qtd_equipamentos"] == 6
     assert sp_publico_sp[0]["qtd_aplicadores"] == 12
 
-    # Garante deduplicação sem CNPJ por chave composta (Clínica NeuroSul ficou com 5 equip., não 2)
     rs_poa = [
         r for r in registros if r["uf"] == "RS" and r["municipio"] == "Porto Alegre"
     ]
@@ -81,7 +82,6 @@ def test_coalesce_27_colunas_incluindo_acre_sem_sufixo() -> None:
     assert linha_ac.iloc[0]["_municipio"] == "Rio Branco"
     assert linha_ac.iloc[0]["_regiao"] == "Norte"
 
-    # Todas as 5 regiões representadas após coalesce e normalização de UF
     assert set(df_limpo["_regiao"].unique()) == {
         "Norte",
         "Nordeste",
@@ -91,26 +91,25 @@ def test_coalesce_27_colunas_incluindo_acre_sem_sufixo() -> None:
     }
 
 
-def test_blindagem_lgpd_total_em_dados_agregados(tmp_path: Path) -> None:
+def test_blindagem_lgpd_total_em_dados_agregados_e_servicos_mapa(tmp_path: Path) -> None:
     executar_pipeline(
         caminho_entrada=ROOT_DIR / "data" / "mock_respostas.csv",
         diretorio_saida=tmp_path,
+        offline=True,
+        cache_path=tmp_path / "geocode_cache.json",
     )
-    arquivo = tmp_path / "dados_agregados.json"
-    conteudo_bruto = arquivo.read_text(encoding="utf-8")
-    dados = json.loads(conteudo_bruto)
 
-    # 1. Portão fail-closed deve aprovar o arquivo salvo
-    validar_payload_lgpd(dados, tipo="agregados")
+    # --- 1. dados_agregados.json ---
+    conteudo_agg = (tmp_path / "dados_agregados.json").read_text(encoding="utf-8")
+    dados_agg = json.loads(conteudo_agg)
+    validar_payload_lgpd(dados_agg, tipo="agregados")
 
-    # 2. Nenhuma chave fora da allowlist em nenhum registro
-    chaves_proibidas = CAMPOS_PROIBIDOS_PUBLICOS | CAMPOS_IDENTIFICAVEIS_APENAS_MAPA
-    for reg in dados["registros_anonimizados"]:
+    chaves_proibidas_agg = CAMPOS_PROIBIDOS_PUBLICOS | CAMPOS_IDENTIFICAVEIS_APENAS_MAPA
+    for reg in dados_agg["registros_anonimizados"]:
         assert set(reg.keys()).issubset(ALLOWLIST_AGREGADOS)
-        assert set(reg.keys()).isdisjoint(chaves_proibidas)
+        assert set(reg.keys()).isdisjoint(chaves_proibidas_agg)
 
-    # 3. Nenhum valor sensível ou marcador "Outra" pode aparecer em qualquer lugar do JSON
-    marcadores_proibidos = [
+    marcadores_privados = [
         "@lgpd-teste.org",
         "63.025.530/0001-04",
         "63025530000104",
@@ -118,37 +117,91 @@ def test_blindagem_lgpd_total_em_dados_agregados(tmp_path: Path) -> None:
         "NOTA_INTERNA_OUTRA_TECNICA_NAO_EXPORTAR",
         "NOTA_INTERNA_OUTRA_PROFISSAO_NAO_EXPORTAR",
         "NOTA_INTERNA_OUTRA_CONDICAO_NAO_EXPORTAR",
-        "LNRM-USP",
-        "Ambulatório Privado de Neuromodulação Vitória",
         "Serviço Recusou Consentimento",
     ]
-    for marcador in marcadores_proibidos:
-        assert marcador not in conteudo_bruto, f"Vazamento LGPD detectado: {marcador}"
+    for marcador in marcadores_privados:
+        assert marcador not in conteudo_agg, f"Vazamento LGPD em agregados: {marcador}"
+
+    assert "LNRM-USP" not in conteudo_agg
+    assert "Ambulatório Privado de Neuromodulação Vitória" not in conteudo_agg
+
+    # --- 2. servicos_mapa.json ---
+    conteudo_mapa = (tmp_path / "servicos_mapa.json").read_text(encoding="utf-8")
+    dados_mapa = json.loads(conteudo_mapa)
+    validar_payload_lgpd(dados_mapa, tipo="mapa")
+
+    assert len(dados_mapa) == 13
+    for srv in dados_mapa:
+        assert set(srv.keys()).issubset(ALLOWLIST_MAPA)
+        assert set(srv.keys()).isdisjoint(CAMPOS_PROIBIDOS_PUBLICOS)
+        # Coordenadas válidas dentro do território brasileiro
+        assert -34.0 <= srv["lat"] <= 6.0
+        assert -74.0 <= srv["lng"] <= -34.0
+
+    # Nenhum dado privado ou campo "Outra" no mapa
+    for marcador in marcadores_privados:
+        assert marcador not in conteudo_mapa, f"Vazamento LGPD no mapa: {marcador}"
+
+    # Nenhum dos 5 serviços com autoriza_mapa == "Não" pode aparecer no mapa
+    ocultos_esperados = [
+        "Ambulatório Privado de Neuromodulação Vitória",
+        "Grupo de Estudos em Neuromodulação de Ribeirão Preto",
+        "Serviço de Neuromodulação de João Pessoa",
+        "Núcleo Catarinense de Neuromodulação",
+        "Núcleo de Reabilitação Neuromotora do Acre",
+    ]
+    for nome_oculto in ocultos_esperados:
+        assert nome_oculto not in conteudo_mapa, f"Serviço não autorizado vazou no mapa: {nome_oculto}"
+
+    # Verifica sanitização de links públicos
+    campinas = next(s for s in dados_mapa if s["municipio"] == "Campinas")
+    assert campinas["site"] == "https://cieccampinas.com.br"
+    assert campinas["instagram"] == "@cieccampinas"
+
+
+def test_cache_geocodificacao_e_anti_sobreposicao(tmp_path: Path) -> None:
+    cache_file = tmp_path / "geocode_cache.json"
+
+    # 1a execução popula cache em disco
+    executar_pipeline(
+        caminho_entrada=ROOT_DIR / "data" / "mock_respostas.csv",
+        diretorio_saida=tmp_path,
+        offline=True,
+        cache_path=cache_file,
+    )
+    assert cache_file.exists()
+    cache_dados = json.loads(cache_file.read_text(encoding="utf-8"))
+    assert len(cache_dados) == 13
+
+    # 2a execução deve reaproveitar 100% do cache sem novas consultas
+    geo = GeocodificadorCenso(cache_path=cache_file, offline=True)
+    geo.resolver("05403000", "SP", "São Paulo")
+    assert geo.cache_hits == 1
+    assert geo.consultas_externas == 0
+
+    # Anti-sobreposição separa coordenadas idênticas de forma determinística
+    duplicados = [
+        {"id_mapa": "map_001", "lat": -23.5505, "lng": -46.6333},
+        {"id_mapa": "map_002", "lat": -23.5505, "lng": -46.6333},
+        {"id_mapa": "map_003", "lat": -23.5505, "lng": -46.6333},
+    ]
+    separados = desempilhar_coordenadas(duplicados)
+    pares = {(s["lat"], s["lng"]) for s in separados}
+    assert len(pares) == 3
 
 
 def test_validador_lgpd_falha_quando_chave_proibida_e_injetada() -> None:
-    payload_vazado = {
-        "metadata": {"total_servicos_validos": 1},
-        "registros_anonimizados": [
-            {
-                "id_anonimo": "srv_001",
-                "uf": "SP",
-                "cnpj": "00000000000191",
-            }
-        ],
-    }
     with pytest.raises(ValueError, match="Violação LGPD"):
-        validar_payload_lgpd(payload_vazado, tipo="agregados")
+        validar_payload_lgpd(
+            {
+                "metadata": {"total_servicos_validos": 1},
+                "registros_anonimizados": [{"id_anonimo": "srv_001", "cnpj": "00000000000191"}],
+            },
+            tipo="agregados",
+        )
 
-    payload_nome_no_agregado = {
-        "metadata": {"total_servicos_validos": 1},
-        "registros_anonimizados": [
-            {
-                "id_anonimo": "srv_001",
-                "uf": "SP",
-                "nome_servico": "Clínica Exemplo",
-            }
-        ],
-    }
     with pytest.raises(ValueError, match="Violação LGPD"):
-        validar_payload_lgpd(payload_nome_no_agregado, tipo="agregados")
+        validar_payload_lgpd(
+            [{"id_mapa": "map_001", "email_respondente": "privado@teste.com"}],
+            tipo="mapa",
+        )
