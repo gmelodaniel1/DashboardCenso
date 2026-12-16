@@ -1,0 +1,26 @@
+# LGPD / Dados brutos privados (NUNCA versionar)
+data/raw/*
+!data/raw/.gitkeep
+
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+
+# Python / ETL
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Frontend / Node
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Arquivos temporários e controle interno de tickets
+.scratch/
+.DS_Store
+Thumbs.db
