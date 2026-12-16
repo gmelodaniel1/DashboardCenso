@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, BarChart3, MapPin, RefreshCw } from 'lucide-react'
 import { BarraFiltros } from './components/BarraFiltros'
 import { FooterInstitucional } from './components/FooterInstitucional'
+import { GraficosTecnologiaAcesso } from './components/GraficosTecnologiaAcesso'
 import { HeaderInstitucional } from './components/HeaderInstitucional'
 import { KpiCardsRow } from './components/KpiCardsRow'
 import { MapaServicos } from './components/MapaServicos'
@@ -199,21 +200,44 @@ export default function App() {
           )}
         </section>
 
-        {/* Slot estruturado: Seção assimétrica Gráficos Analíticos — Tickets 06 e 07 */}
-        <section aria-labelledby="titulo-analitico" className="space-y-3">
+        {/* Dobra Analítica I: Técnicas de Neuromodulação, Gestão e Formas de Acesso (7fr / 5fr) */}
+        <section aria-labelledby="titulo-analitico-1" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-napen-plum" aria-hidden="true" />
               <h2
-                id="titulo-analitico"
+                id="titulo-analitico-1"
                 className="text-sm font-semibold tracking-tight text-napen-navy"
               >
-                Perfil Técnico, Clínico e Institucional
+                Perfil Tecnológico, Acesso e Gestão
               </h2>
             </div>
             <span className="font-mono-data text-xs text-ink-muted">
-              Próxima etapa · Tickets 06–07
+              Clique nas barras para filtrar
             </span>
+          </div>
+          {carregando ? (
+            <AnalyticsSectionSkeleton />
+          ) : (
+            <GraficosTecnologiaAcesso
+              registros={registrosFiltrados}
+              filtros={filtros}
+              onAlternarFiltro={alternarFiltro}
+              onLimparFiltros={limparFiltros}
+            />
+          )}
+        </section>
+
+        {/* Slot estruturado: Dobra Analítica II — Condições, Equipe e Série Histórica (Ticket 07) */}
+        <section aria-labelledby="titulo-analitico-2" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="titulo-analitico-2"
+              className="text-sm font-semibold tracking-tight text-napen-navy"
+            >
+              Perfil Clínico, Equipe e Evolução Histórica
+            </h2>
+            <span className="font-mono-data text-xs text-ink-muted">Próxima etapa · Ticket 07</span>
           </div>
           <AnalyticsSectionSkeleton />
         </section>

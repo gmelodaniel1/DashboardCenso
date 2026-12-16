@@ -214,3 +214,56 @@ export function extrairDominioLegivel(site: string | null): string | null {
     return site
   }
 }
+
+export interface ItemFrequencia {
+  nome: string
+  total: number
+  percentual: number
+}
+
+export function contarFrequenciaArray(
+  registros: RegistroAnonimizado[],
+  extrator: (r: RegistroAnonimizado) => string[],
+): ItemFrequencia[] {
+  const totalBase = registros.length
+  if (totalBase === 0) return []
+
+  const mapa = new Map<string, number>()
+  for (const reg of registros) {
+    const unicos = new Set(extrator(reg).filter(Boolean))
+    for (const valor of unicos) {
+      mapa.set(valor, (mapa.get(valor) ?? 0) + 1)
+    }
+  }
+
+  return Array.from(mapa.entries())
+    .map(([nome, total]) => ({
+      nome,
+      total,
+      percentual: Math.round((total / totalBase) * 100),
+    }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+export function contarFrequenciaCampo(
+  registros: RegistroAnonimizado[],
+  extrator: (r: RegistroAnonimizado) => string,
+): ItemFrequencia[] {
+  const totalBase = registros.length
+  if (totalBase === 0) return []
+
+  const mapa = new Map<string, number>()
+  for (const reg of registros) {
+    const valor = extrator(reg)?.trim()
+    if (!valor) continue
+    mapa.set(valor, (mapa.get(valor) ?? 0) + 1)
+  }
+
+  return Array.from(mapa.entries())
+    .map(([nome, total]) => ({
+      nome,
+      total,
+      percentual: Math.round((total / totalBase) * 100),
+    }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'))
+}
