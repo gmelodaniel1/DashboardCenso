@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts'
 import { ChevronDown, ChevronUp, Stethoscope, TrendingUp, Users, X } from 'lucide-react'
+import { useIsMobile } from '../hooks/useIsMobile'
 import type { FiltrosGlobais, RegistroAnonimizado } from '../types/censo'
 import {
   construirSerieHistorica,
@@ -94,6 +95,7 @@ export function GraficosClinicoEquipeHistorico({
   onAlternarFiltro,
   onLimparFiltros,
 }: GraficosClinicoEquipeHistoricoProps) {
+  const isMobile = useIsMobile(640)
   const [mostrarTodasCondicoes, setMostrarTodasCondicoes] = useState(false)
   const [modoHistorico, setModoHistorico] = useState<'acumulado' | 'anual'>('acumulado')
 
@@ -177,8 +179,8 @@ export function GraficosClinicoEquipeHistorico({
                     <YAxis
                       type="category"
                       dataKey="nome"
-                      width={132}
-                      tickFormatter={(val: string) => abreviar(val, 18)}
+                      width={isMobile ? 110 : 132}
+                      tickFormatter={(val: string) => abreviar(val, isMobile ? 14 : 18)}
                       tick={{ fill: '#28315D', fontSize: 11, fontWeight: 500 }}
                       axisLine={false}
                       tickLine={false}
@@ -326,9 +328,9 @@ export function GraficosClinicoEquipeHistorico({
                   <YAxis
                     type="category"
                     dataKey="nome"
-                    width={195}
-                    tickFormatter={(val: string) => abreviar(val, 28)}
-                    tick={{ fill: '#28315D', fontSize: 11.5, fontWeight: 500 }}
+                    width={isMobile ? 130 : 195}
+                    tickFormatter={(val: string) => abreviar(val, isMobile ? 18 : 28)}
+                    tick={{ fill: '#28315D', fontSize: isMobile ? 11 : 11.5, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                   />

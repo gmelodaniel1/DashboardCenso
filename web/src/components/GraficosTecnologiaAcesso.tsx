@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import { Building, Cpu, X } from 'lucide-react'
+import { useIsMobile } from '../hooks/useIsMobile'
 import type { FiltrosGlobais, RegistroAnonimizado } from '../types/censo'
 import {
   contarFrequenciaArray,
@@ -62,6 +63,8 @@ export function GraficosTecnologiaAcesso({
   onAlternarFiltro,
   onLimparFiltros,
 }: GraficosTecnologiaAcessoProps) {
+  const isMobile = useIsMobile(640)
+
   const dadosTecnicas = useMemo(
     () => contarFrequenciaArray(registros, (r) => r.tecnicas),
     [registros],
@@ -128,9 +131,9 @@ export function GraficosTecnologiaAcesso({
                 <YAxis
                   type="category"
                   dataKey="nome"
-                  width={180}
-                  tickFormatter={(val: string) => abreviarRotulo(val, 26)}
-                  tick={{ fill: '#28315D', fontSize: 12, fontWeight: 500 }}
+                  width={isMobile ? 124 : 180}
+                  tickFormatter={(val: string) => abreviarRotulo(val, isMobile ? 17 : 26)}
+                  tick={{ fill: '#28315D', fontSize: isMobile ? 11 : 12, fontWeight: 500 }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -219,8 +222,8 @@ export function GraficosTecnologiaAcesso({
                   <YAxis
                     type="category"
                     dataKey="nome"
-                    width={145}
-                    tickFormatter={(val: string) => abreviarRotulo(val, 22)}
+                    width={isMobile ? 116 : 145}
+                    tickFormatter={(val: string) => abreviarRotulo(val, isMobile ? 16 : 22)}
                     tick={{ fill: '#28315D', fontSize: 11, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}

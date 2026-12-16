@@ -16,7 +16,7 @@ import {
   MapSectionSkeleton,
 } from './components/Skeletons'
 import { useCensoData } from './hooks/useCensoData'
-import { useEmbedMode } from './hooks/useEmbedMode'
+import { useEmbedAutoHeight, useEmbedMode } from './hooks/useEmbedMode'
 import { useFiltrosUrl } from './hooks/useFiltrosUrl'
 import type { ServicoMapa } from './types/censo'
 import { calcularKpis } from './utils/agregacoes'
@@ -30,6 +30,7 @@ import {
 
 export default function App() {
   const embedMode = useEmbedMode()
+  useEmbedAutoHeight(embedMode)
   const { dadosAgregados, servicosMapa, carregando, erro, recarregar } = useCensoData()
   const { filtros, atualizarFiltro, alternarFiltro, limparFiltros, copiarLink, linkCopiado } =
     useFiltrosUrl()
@@ -78,6 +79,13 @@ export default function App() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-surface-primary text-ink-primary">
+      <a
+        href="#conteudo-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[300] focus:rounded-lg focus:bg-napen-navy focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-surface-primary"
+      >
+        Ir para o conteúdo principal
+      </a>
+
       <HeaderInstitucional
         embedMode={embedMode}
         atualizadoEm={dadosAgregados?.metadata.atualizado_em_legivel}
@@ -86,7 +94,10 @@ export default function App() {
         usandoMock={dadosAgregados?.metadata.usando_mock ?? false}
       />
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        id="conteudo-principal"
+        className="mx-auto w-full max-w-[1280px] flex-1 space-y-8 px-4 py-6 sm:px-6 sm:py-8"
+      >
         {/* Barra Global de Busca Textual e Filtros Cruzados */}
         {!carregando && !erro && (
           <BarraFiltros
