@@ -83,3 +83,18 @@ export interface KpisResumo {
   tecnicaPredominante: string | null
   percentualTecnicaPredominante: number
 }
+
+export interface FiltrosGlobais {
+  busca: string
+  regiao: string
+  uf: string
+  tecnica: string
+  condicao: string
+  gestao: string
+  membroNapen: string
+  formaAcesso: string
+  faixaEtaria: string
+  atividade: string
+  ligadoIes: string
+  profissao: string
+}

@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
-import { Activity, AlertCircle, BarChart3, MapPin, RefreshCw, ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertCircle, BarChart3, MapPin, RefreshCw } from 'lucide-react'
+import { BarraFiltros } from './components/BarraFiltros'
 import { FooterInstitucional } from './components/FooterInstitucional'
 import { HeaderInstitucional } from './components/HeaderInstitucional'
 import { KpiCardsRow } from './components/KpiCardsRow'
 import { MapaServicos } from './components/MapaServicos'
 import { PainelLateralMapa } from './components/PainelLateralMapa'
+import { ResumoContextual } from './components/ResumoContextual'
 import {
   AnalyticsSectionSkeleton,
   ContextualStripSkeleton,
@@ -13,23 +15,64 @@ import {
 } from './components/Skeletons'
 import { useCensoData } from './hooks/useCensoData'
 import { useEmbedMode } from './hooks/useEmbedMode'
+import { useFiltrosUrl } from './hooks/useFiltrosUrl'
 import type { ServicoMapa } from './types/censo'
-import { calcularKpis, gerarFraseSintese } from './utils/agregacoes'
+import { calcularKpis } from './utils/agregacoes'
+import {
+  extrairOpcoesFiltros,
+  filtrarRegistrosAgregados,
+  filtrarServicosMapa,
+  gerarSugestoesContextuais,
+  listarPilulasAtivas,
+} from './utils/filtros'
 
 export default function App() {
   const embedMode = useEmbedMode()
   const { dadosAgregados, servicosMapa, carregando, erro, recarregar } = useCensoData()
+  const { filtros, atualizarFiltro, alternarFiltro, limparFiltros, copiarLink, linkCopiado } =
+    useFiltrosUrl()
   const [servicoSelecionado, setServicoSelecionado] = useState<ServicoMapa | null>(null)
 
-  const kpis = useMemo(() => {
-    if (!dadosAgregados) return null
-    return calcularKpis(dadosAgregados.registros_anonimizados)
-  }, [dadosAgregados])
+  const todosRegistros = useMemo(
+    () => dadosAgregados?.registros_anonimizados ?? [],
+    [dadosAgregados],
+  )
 
-  const sinteseContextual = useMemo(() => {
-    if (!kpis || !dadosAgregados) return ''
-    return gerarFraseSintese(kpis, dadosAgregados.metadata.total_servicos_mapa)
-  }, [kpis, dadosAgregados])
+  const opcoesFiltros = useMemo(
+    () => extrairOpcoesFiltros(todosRegistros, filtros.regiao),
+    [todosRegistros, filtros.regiao],
+  )
+
+  const registrosFiltrados = useMemo(
+    () => filtrarRegistrosAgregados(todosRegistros, filtros),
+    [todosRegistros, filtros],
+  )
+
+  const servicosMapaFiltrados = useMemo(
+    () => filtrarServicosMapa(servicosMapa, filtros),
+    [servicosMapa, filtros],
+  )
+
+  // Fecha o card de detalhe caso os filtros atuais ocultem o serviço selecionado
+  useEffect(() => {
+    if (!servicoSelecionado) return
+    const aindaPresente = servicosMapaFiltrados.some(
+      (s) => s.id_mapa === servicoSelecionado.id_mapa,
+    )
+    if (!aindaPresente) {
+      setServicoSelecionado(null)
+    }
+  }, [servicoSelecionado, servicosMapaFiltrados])
+
+  const kpis = useMemo(() => calcularKpis(registrosFiltrados), [registrosFiltrados])
+
+  const pilulasAtivas = useMemo(() => listarPilulasAtivas(filtros), [filtros])
+  const temFiltrosAtivos = pilulasAtivas.length > 0
+
+  const sugestoesContextuais = useMemo(
+    () => gerarSugestoesContextuais(filtros, todosRegistros),
+    [filtros, todosRegistros],
+  )
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-surface-primary text-ink-primary">
@@ -41,8 +84,20 @@ export default function App() {
         usandoMock={dadosAgregados?.metadata.usando_mock ?? false}
       />
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 space-y-10 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Faixa contextual Zero Interface (#F5F1E8) */}
+      <main className="mx-auto w-full max-w-[1280px] flex-1 space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Barra Global de Busca Textual e Filtros Cruzados */}
+        {!carregando && !erro && (
+          <BarraFiltros
+            filtros={filtros}
+            opcoes={opcoesFiltros}
+            onAtualizar={atualizarFiltro}
+            onLimpar={limparFiltros}
+            onCopiarLink={copiarLink}
+            linkCopiado={linkCopiado}
+          />
+        )}
+
+        {/* Faixa Contextual Inteligente (#F5F1E8) ou Estado de Erro */}
         {carregando ? (
           <ContextualStripSkeleton />
         ) : erro ? (
@@ -72,49 +127,33 @@ export default function App() {
             </button>
           </section>
         ) : (
-          <section
-            aria-label="Síntese contextual do III Censo"
-            className="surface-contextual animate-enter flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between"
-          >
-            <div className="max-w-[72ch] space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-napen-teal">
-                <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Panorama Consolidado · III Censo</span>
-              </div>
-              <p className="text-sm font-medium leading-relaxed text-napen-navy sm:text-base">
-                {sinteseContextual}
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <span className="font-mono-data inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs text-napen-navy">
-                <ShieldCheck className="h-3.5 w-3.5 text-napen-teal" aria-hidden="true" />
-                Dados anonimizados
-              </span>
-            </div>
-          </section>
+          <ResumoContextual
+            kpis={kpis}
+            totalMapaFiltrado={servicosMapaFiltrados.length}
+            temFiltrosAtivos={temFiltrosAtivos}
+            sugestoes={sugestoesContextuais}
+            onAplicarSugestao={(campo, valor) => atualizarFiltro(campo, valor)}
+            onLimparFiltros={limparFiltros}
+          />
         )}
 
-        {/* Linha de 5 KPIs Reais */}
+        {/* Linha de 5 KPIs Dinâmicos */}
         <section aria-labelledby="titulo-kpis" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id="titulo-kpis" className="text-sm font-semibold tracking-tight text-napen-navy">
-              Indicadores Nacionais
+              {temFiltrosAtivos ? 'Indicadores do Recorte' : 'Indicadores Nacionais'}
             </h2>
             {dadosAgregados && (
               <span className="font-mono-data text-xs text-ink-muted">
-                {dadosAgregados.metadata.total_servicos_validos} serviços válidos ·{' '}
-                {dadosAgregados.metadata.total_servicos_mapa} no mapa
+                {registrosFiltrados.length} de {dadosAgregados.metadata.total_servicos_validos}{' '}
+                serviços · {servicosMapaFiltrados.length} no mapa
               </span>
             )}
           </div>
-          {carregando || !kpis ? (
+          {carregando ? (
             <KpiRowSkeleton />
           ) : (
-            <KpiCardsRow
-              kpis={kpis}
-              totalServicosMapa={dadosAgregados?.metadata.total_servicos_mapa}
-            />
+            <KpiCardsRow kpis={kpis} totalServicosMapa={servicosMapaFiltrados.length} />
           )}
         </section>
 
@@ -128,7 +167,7 @@ export default function App() {
               </h2>
             </div>
             <span className="font-mono-data text-xs text-ink-muted">
-              Apenas serviços com autorização explícita
+              Clique em uma UF ou região no painel para filtrar
             </span>
           </div>
 
@@ -138,7 +177,7 @@ export default function App() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <MapaServicos
-                  servicos={servicosMapa}
+                  servicos={servicosMapaFiltrados}
                   servicoSelecionadoId={servicoSelecionado?.id_mapa}
                   onSelecionarServico={setServicoSelecionado}
                 />
@@ -146,17 +185,21 @@ export default function App() {
 
               <div className="lg:col-span-5">
                 <PainelLateralMapa
-                  registrosFiltrados={dadosAgregados?.registros_anonimizados ?? []}
-                  servicosMapa={servicosMapa}
+                  registrosFiltrados={registrosFiltrados}
+                  servicosMapa={servicosMapaFiltrados}
                   servicoSelecionado={servicoSelecionado}
                   onSelecionarServico={setServicoSelecionado}
+                  onSelecionarUf={(uf) => alternarFiltro('uf', uf)}
+                  onSelecionarRegiao={(regiao) => alternarFiltro('regiao', regiao)}
+                  ufAtiva={filtros.uf}
+                  regiaoAtiva={filtros.regiao}
                 />
               </div>
             </div>
           )}
         </section>
 
-        {/* Slot estruturado: Seção assimétrica Gráficos Analíticos — Ticket 06/07 */}
+        {/* Slot estruturado: Seção assimétrica Gráficos Analíticos — Tickets 06 e 07 */}
         <section aria-labelledby="titulo-analitico" className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
