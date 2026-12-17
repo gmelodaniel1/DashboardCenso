@@ -1,26 +1,23 @@
-# LGPD / Dados brutos privados (NUNCA versionar)
-data/raw/*
-!data/raw/.gitkeep
+# dependências
+node_modules/
 
-# Segredos e ambiente local
+# build / Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testes
+coverage/
+
+# ambiente (credenciais nunca entram no repositório)
 .env
-.env.*
-!.env.example
+.env*.local
 
-# Python / ETL
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.venv/
-venv/
-
-# Frontend / Node
-web/node_modules/
-web/dist/
-web/.vite/
-
-# Arquivos temporários e controle interno de tickets
-.scratch/
+# logs e SO
+npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Vercel
+.vercel
